@@ -13,7 +13,7 @@ qt_add_executable(vibe-studio
     src/SettingsService.h src/SettingsService.cpp
 )
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
-qt_add_qml_module(vibe-studio URI VibeStudio VERSION 1.0 QML_FILES qml/Main.qml)
+qt_add_qml_module(vibe-studio URI VibeStudio VERSION 1.0 RESOURCE_PREFIX "/" QML_FILES qml/Main.qml)
 target_link_libraries(vibe-studio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
 target_compile_options(vibe-studio PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
 include(GNUInstallDirs)
