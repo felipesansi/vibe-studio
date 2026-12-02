@@ -1,0 +1,10 @@
+build/
+cmake-build-*/
+.cache/
+.idea/
+.vscode/
+*.user
+*.swp
+*.tmp
+dist/
+debian/*.deb
