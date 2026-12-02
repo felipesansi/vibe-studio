@@ -5,6 +5,7 @@
 #include "CommandService.h"
 #include "FileService.h"
 #include "WorkspaceModel.h"
+#include "SettingsService.h"
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
@@ -15,9 +16,11 @@ int main(int argc, char *argv[])
     FileService fileService;
     WorkspaceModel workspaceModel;
     CommandService commandService;
+    SettingsService settingsService;
     engine.rootContext()->setContextProperty("fileService", &fileService);
     engine.rootContext()->setContextProperty("workspaceModel", &workspaceModel);
     engine.rootContext()->setContextProperty("commandService", &commandService);
+    engine.rootContext()->setContextProperty("settingsService", &settingsService);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/VibeStudio/qml/Main.qml")));
