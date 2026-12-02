@@ -14,11 +14,15 @@ jobs:
       - name: Install Qt and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build dpkg-dev qt6-base-dev qt6-declarative-dev qt6-tools-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts
+          sudo apt-get install -y build-essential cmake ninja-build dpkg-dev qt6-base-dev qt6-declarative-dev qt6-tools-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qt6-qpa-plugins
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Compile
         run: cmake --build build --parallel 2
+      - name: Runtime smoke test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./build/vibe-studio --smoke-test
       - name: Package Debian
         run: cmake --build build --target package
       - name: Upload artifacts
