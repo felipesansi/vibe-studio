@@ -25,7 +25,7 @@ This is an actively developed workbench, not yet a full Visual Studio replacemen
 Required: CMake 3.21+, C++20 compiler, Qt 6.4+ (Quick, Quick Controls 2 and Widgets), Ninja and dpkg-dev.
 
     sudo apt update
-    sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev
+    sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick-templates
 
     git clone -b feature/ide-workbench --single-branch https://github.com/felipesansi/vibe-studio.git
     cd vibe-studio
