@@ -11,6 +11,9 @@ Status labels distinguish code added from functionality validated on a real Linu
 - [x] Atomic file writes.
 - [x] Create, rename and delete file actions with confirmation for deletion.
 - [x] Basic current-file find.
+- [x] Save all open documents.
+- [x] Persistent last-workspace and editor font-size settings.
+- [x] Original SVG application icon and desktop launcher metadata.
 - [x] Integrated terminal with streamed output, cancellation and workspace directory.
 - [ ] Syntax highlighting, code folding, minimap and advanced editor navigation.
 - [ ] Full-text workspace search and replace.
@@ -32,6 +35,7 @@ Status labels distinguish code added from functionality validated on a real Linu
 ## Productization
 - [x] CPack Debian package configuration.
 - [x] GitHub Actions Linux build and package workflow configuration.
+- [x] Headless application startup smoke-test mode (runtime CI check still being stabilized).
 - [ ] Green CI compile/package run.
 - [ ] Runtime smoke test on Linux Mint and the target notebook.
 - [ ] Verify package dependencies and desktop launcher on a clean install.
