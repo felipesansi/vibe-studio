@@ -1,36 +1,51 @@
 # Vibe Studio
 
-Vibe Studio is a native Linux development environment focused on a practical, keyboard-friendly workflow for .NET and general-purpose projects.
+Independent native Linux IDE/workbench built with Qt 6, C++20 and QML. The current development branch targets Linux Mint and general-purpose projects, with .NET tooling as the first integrated workflow.
 
-## Project status
+## Current workbench capabilities
 
-This repository is the initial foundation. The current implementation is an early Qt 6 / C++20 / QML prototype; features such as language-server integration, debugging, NuGet workflows, and advanced .NET scaffolding are planned and are not yet complete.
+- Bounded project explorer with filename filtering; ignores common generated/dependency directories and symbolic links.
+- Multi-document tabs with dirty markers.
+- UTF-8 text editor, open/save/Save As, atomic writes and a 4 MiB file-size guard.
+- Create, rename and delete file operations.
+- Basic find in the active document.
+- Integrated terminal with streamed stdout/stderr, cancellation and project working directory.
+- Git status, diff, stage-all and commit actions backed by the installed Git CLI.
+- .NET SDK/workload inspection, template listing, project creation, build, run, test and NuGet package addition.
+- CPack Debian packaging configuration and GitHub Actions Linux build workflow.
 
-## Direction
+Opening a workspace only scans file metadata. It does not run project code. Commands are executed only after a user action and run with the current desktop user's permissions. Review terminal commands before execution.
 
-- Native desktop application for Linux.
-- Qt 6, C++20, and QML.
-- Project explorer and editor workflow.
-- Integrated terminal with explicit user-initiated commands.
-- Planned integrations: Git, .NET SDK, NuGet, LSP, and DAP.
+## Important current limitations
 
-## Build prerequisites
+This is an actively developed workbench, not yet a full Visual Studio replacement. The editor currently has no syntax highlighting, LSP client or DAP debugger. Git and .NET operations use command-line tools rather than full native interfaces. NuGet package search/update/remove UI, workspace-wide search/replace, settings persistence, crash recovery and clean-install validation remain outstanding. The Linux CI workflow has not yet been confirmed green, and local Linux Mint runtime testing is still required.
 
-- CMake 3.21 or newer
-- C++20 compiler
-- Qt 6 with Qt Quick and Qt Quick Controls
+## Build on Linux Mint
 
-## Build
+Required: CMake 3.21+, C++20 compiler, Qt 6.4+ (Quick, Quick Controls 2 and Widgets), Ninja and dpkg-dev.
 
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-```
+    sudo apt update
+    sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick-templates
 
-## Principles
+    git clone -b feature/ide-workbench --single-branch https://github.com/felipesansi/vibe-studio.git
+    cd vibe-studio
+    chmod +x scripts/build-linux.sh
+    ./scripts/build-linux.sh
 
-Vibe Studio is an independent project. It may learn from publicly observable IDE workflows, but does not copy proprietary source code, binaries, or assets from other products.
+Run:
 
-## License
+    ./build/vibe-studio
 
-License to be selected before the first public release.
+The build script also attempts to create a Debian package. The CI workflow builds against the distribution's Qt packages so dpkg can calculate runtime dependencies. If your Linux Mint release does not provide Qt 6 development packages, a matching Qt 6 SDK must be installed separately.
+
+## Documentation
+
+- Architecture: docs/ARCHITECTURE.md
+- Roadmap: docs/ROADMAP.md
+- Linux Mint smoke tests: docs/TESTING.md
+- CI toolchain: docs/CI.md
+- Language tooling status: docs/TOOLING.md
+
+## Independence and licensing
+
+Vibe Studio is an independent implementation. It does not contain proprietary Visual Studio source code, binaries, branding or assets. A license must be selected before a public release.

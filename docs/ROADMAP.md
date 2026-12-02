@@ -1,22 +1,44 @@
 # Roadmap
 
-## Foundation
-- [x] Create the public repository and initial Qt/QML application skeleton.
-- [x] Add native open/save dialogs and a basic text editor surface.
-- [ ] Build and test on Linux Mint.
-- [ ] Add project tree model with safe exclusions for generated folders.
-- [ ] Add integrated terminal with explicit command execution.
+Status labels distinguish code added from functionality validated on a real Linux desktop. Nothing is considered production-ready until build, runtime and packaging tests pass.
 
-## Developer tooling
-- [ ] Detect installed .NET SDKs and list `dotnet` templates.
-- [ ] Git status, diff, stage, commit, and branch workflows.
-- [ ] NuGet package management.
-- [ ] Language Server Protocol (LSP) client.
-- [ ] Debug Adapter Protocol (DAP) integration.
+## Workbench
+- [x] Qt 6 / C++20 / QML desktop shell.
+- [x] Bounded project explorer with hidden generated/dependency folders and symlink exclusion.
+- [x] Explorer filename filtering.
+- [x] Multi-document tabs and dirty markers.
+- [x] Open, edit, save and Save As for UTF-8 text files (4 MiB safety limit).
+- [x] Atomic file writes.
+- [x] Create, rename and delete file actions with confirmation for deletion.
+- [x] Basic current-file find.
+- [x] Save all open documents.
+- [x] Persistent last-workspace and editor font-size settings.
+- [x] Original SVG application icon and desktop launcher metadata.
+- [x] Integrated terminal with streamed output, cancellation and workspace directory.
+- [ ] Syntax highlighting, code folding, minimap and advanced editor navigation.
+- [ ] Full-text workspace search and replace.
+- [ ] Unsaved prompts when closing the entire application and recovery after crashes.
+- [ ] Folder creation, move, drag/drop and complete context menus.
+
+## Developer tools
+- [x] Git status, diff, stage-all and commit actions using the installed Git CLI.
+- [x] .NET SDK/workload information, template listing and project creation actions.
+- [x] dotnet build, run and test actions.
+- [x] Add NuGet package action.
+- [ ] Native Git branch, staging/unstaging, commit history and conflict resolution UI.
+- [ ] NuGet package search, update and remove UI.
+- [ ] LSP client: diagnostics, completion, hover, references and go-to-definition.
+- [ ] DAP client: launch/attach, breakpoints, variables, watches and call stack.
+- [ ] Task runner profiles, launch configurations and environment editor.
+- [ ] Python, C/C++, JavaScript/TypeScript and web project workflows.
 
 ## Productization
-- [ ] Settings, themes, keybindings, and workspace persistence.
-- [ ] Accessibility and keyboard navigation review.
-- [ ] Debian package and clean-install validation.
-
-Items are not considered complete until implemented and tested.
+- [x] CPack Debian package configuration.
+- [x] GitHub Actions Linux build and package workflow configuration.
+- [x] Headless application startup smoke-test mode (runtime CI check still being stabilized).
+- [ ] Green CI compile/package run.
+- [ ] Runtime smoke test on Linux Mint and the target notebook.
+- [ ] Verify package dependencies and desktop launcher on a clean install.
+- [ ] Persistent settings, themes, keybindings and accessibility.
+- [ ] App icon, translations, license and release metadata.
+- [ ] Performance profiling and memory testing on 8 GB systems.

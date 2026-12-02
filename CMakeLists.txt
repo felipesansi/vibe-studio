@@ -1,31 +1,34 @@
 cmake_minimum_required(VERSION 3.21)
-project(VibeStudio VERSION 0.1.0 LANGUAGES CXX)
-
+project(VibeStudio VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2)
-qt_standard_project_setup(REQUIRES 6.5)
-
+find_package(Qt6 6.4 REQUIRED COMPONENTS Quick QuickControls2 Widgets)
+qt_standard_project_setup()
 qt_add_executable(vibe-studio
-    src/main.cpp
-    src/FileService.h
-    src/FileService.cpp
+    src/main.cpp src/FileService.h src/FileService.cpp
+    src/WorkspaceModel.h src/WorkspaceModel.cpp
+    src/CommandService.h src/CommandService.cpp
+    src/SettingsService.h src/SettingsService.cpp
 )
-
-qt_add_qml_module(vibe-studio
-    URI VibeStudio
-    VERSION 1.0
-    QML_FILES
-        qml/Main.qml
-)
-
-target_link_libraries(vibe-studio PRIVATE Qt6::Quick Qt6::QuickControls2)
-
+set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+qt_add_qml_module(vibe-studio URI VibeStudio VERSION 1.0 RESOURCE_PREFIX "/" QML_FILES qml/Main.qml)
+qt_add_resources(vibe-studio "vibe_studio_root_qml" PREFIX "/" FILES qml/Main.qml)
+target_link_libraries(vibe-studio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
+target_compile_options(vibe-studio PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
 include(GNUInstallDirs)
-install(TARGETS vibe-studio
-    BUNDLE DESTINATION .
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+install(TARGETS vibe-studio BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/vibe-studio.desktop DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+install(FILES assets/vibe-studio.svg DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps RENAME vibe-studio.svg)
+set(CPACK_PACKAGE_NAME "vibe-studio")
+set(CPACK_PACKAGE_VENDOR "Vibe Studio")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Native Linux development environment")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_CONTACT "Vibe Studio")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Vibe Studio")
+set(CPACK_DEBIAN_PACKAGE_SECTION "devel")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtqml-workerscript, qml6-module-qtquick-window, qml6-module-qtquick-templates")
+set(CPACK_GENERATOR "DEB")
+include(CPack)
