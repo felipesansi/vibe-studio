@@ -1,22 +1,32 @@
 # Roadmap
 
-## Foundation
-- [x] Create the public repository and initial Qt/QML application skeleton.
-- [x] Add native open/save dialogs and a basic text editor surface.
-- [ ] Build and test on Linux Mint.
-- [ ] Add project tree model with safe exclusions for generated folders.
-- [ ] Add integrated terminal with explicit command execution.
+Features are only marked complete when implemented and tested on a supported Linux installation.
+
+## Workbench foundation
+- [x] Qt 6 / C++20 / QML application shell.
+- [x] Project folder selection and bounded file explorer.
+- [x] Exclude common generated/dependency directories and skip symlinks.
+- [x] Open, edit, save and Save As for text files.
+- [x] Atomic file replacement through QSaveFile.
+- [x] Integrated explicit-command terminal with working-directory support.
+- [ ] Build and runtime validation on Linux Mint.
+- [ ] Multi-document tabs, dirty-state tracking and unsaved-change prompts.
+- [ ] File creation, rename, delete and context menus.
+- [ ] Search across workspace and editor find/replace.
 
 ## Developer tooling
-- [ ] Detect installed .NET SDKs and list `dotnet` templates.
-- [ ] Git status, diff, stage, commit, and branch workflows.
-- [ ] NuGet package management.
-- [ ] Language Server Protocol (LSP) client.
-- [ ] Debug Adapter Protocol (DAP) integration.
+- [ ] Native Git status, diff, stage, commit and branch UI.
+- [ ] Detect .NET SDKs and installed workloads.
+- [ ] List and run dotnet templates through explicit user actions.
+- [ ] NuGet package browser and project package operations.
+- [ ] LSP client with diagnostics, completion, hover and go-to-definition.
+- [ ] DAP integration, breakpoints and debug controls.
+- [ ] Build/task profiles with confirmation and visible output.
 
 ## Productization
-- [ ] Settings, themes, keybindings, and workspace persistence.
-- [ ] Accessibility and keyboard navigation review.
+- [ ] Settings and workspace persistence.
+- [ ] Themes, keybindings and accessibility review.
+- [ ] Icons, application metadata and translations.
 - [ ] Debian package and clean-install validation.
-
-Items are not considered complete until implemented and tested.
+- [ ] Automated CI build on supported Linux distributions.
+- [ ] Performance and memory profiling on 8 GB systems.
