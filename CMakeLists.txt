@@ -10,6 +10,7 @@ qt_add_executable(vibe-studio
     src/main.cpp src/FileService.h src/FileService.cpp
     src/WorkspaceModel.h src/WorkspaceModel.cpp
     src/CommandService.h src/CommandService.cpp
+    src/SettingsService.h src/SettingsService.cpp
 )
 qt_add_qml_module(vibe-studio URI VibeStudio VERSION 1.0 QML_FILES qml/Main.qml)
 target_link_libraries(vibe-studio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Widgets)
