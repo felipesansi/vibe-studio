@@ -246,6 +246,9 @@ ApplicationWindow {
                         ToolButton { text: "Stage all"; enabled: projectPath.length > 0 && !commandService.running; onClicked: runGit("add -A") }
                         ToolButton { text: "Commit"; enabled: projectPath.length > 0 && !commandService.running; onClicked: commitDialog.open() }
                         ToolButton { text: ".NET"; enabled: !commandService.running; onClicked: commandService.runCommand("dotnet --info && dotnet workload list") }
+                        ToolButton { text: "Novo projeto"; enabled: projectPath.length > 0 && !commandService.running; onClicked: templateDialog.open() }
+                        ToolButton { text: "Run"; enabled: projectPath.length > 0 && !commandService.running; onClicked: commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet run") }
+                        ToolButton { text: "Test"; enabled: projectPath.length > 0 && !commandService.running; onClicked: commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet test") }
                         ToolButton { text: "Templates"; enabled: !commandService.running; onClicked: commandService.runCommand("dotnet new list") }
                         ToolButton { text: "NuGet"; enabled: !commandService.running && projectPath.length > 0; onClicked: nugetDialog.open() }
                         ToolButton { text: commandService.running ? "Parar" : "Limpar"; onClicked: { if (commandService.running) commandService.stop(); else terminalOutput.clear() } }
@@ -357,6 +360,25 @@ ApplicationWindow {
             if (commitMessage.text.trim().length)
                 runGit("commit -m " + shellQuote(commitMessage.text.trim()))
             commitMessage.clear()
+        }
+    }
+    Dialog {
+        id: templateDialog
+        title: "Criar projeto .NET"
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: ColumnLayout {
+            width: 380
+            TextField { id: templateName; Layout.fillWidth: true; text: "console"; placeholderText: "Template: console, webapi, mvc, classlib…" }
+            TextField { id: projectName; Layout.fillWidth: true; text: "NovoProjeto"; placeholderText: "Nome do projeto" }
+            Label { text: "Veja os templates disponíveis no botão Templates."; color: "#8e9caf"; wrapMode: Text.WordWrap }
+        }
+        onAccepted: {
+            const template = templateName.text.trim()
+            const name = projectName.text.trim()
+            if (/^[A-Za-z0-9_.-]+$/.test(template) && /^[A-Za-z0-9_.-]+$/.test(name))
+                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet new " + shellQuote(template) + " --name " + shellQuote(name))
+            else statusText.text = "Template ou nome inválido."
         }
     }
     Dialog {
