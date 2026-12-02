@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Vibe Studio
-Comment=Native development environment
-Exec=vibe-studio
+GenericName=Integrated Development Environment
+Comment=Native Linux development environment
+Exec=vibe-studio %F
 Terminal=false
-Categories=Development;IDE;
+Categories=Development;IDE;TextEditor;
 StartupNotify=true
+MimeType=text/plain;
