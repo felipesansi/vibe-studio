@@ -2,40 +2,50 @@
 
 Vibe Studio is an independent native Linux IDE foundation built with Qt 6, C++20 and QML. It targets .NET and general-purpose projects, including modest hardware.
 
-## Implemented in the current workbench branch
+## Implemented in the workbench branch
 
-- Native desktop shell and project explorer.
-- Bounded workspace scan; skips common generated/dependency folders and symbolic links.
-- Text-file open, save and Save As, with atomic writes through QSaveFile.
-- Integrated command panel with a persistent working directory.
+- Native desktop shell and bounded project explorer.
+- Skips common generated/dependency folders and symbolic links.
+- Text-file open, save and Save As, using atomic writes through QSaveFile.
+- Integrated command panel with persistent workspace directory and streamed output.
+- Git status, .NET SDK discovery and .NET build quick actions (executed through the terminal).
 - Explicit command execution; opening a project never runs its scripts.
 - Open and Save keyboard shortcuts.
-- CMake install rule for the desktop launcher.
+- CPack Debian package generation.
 
-The terminal executes the command explicitly submitted by the user through /bin/bash -lc. Review commands before running. Opening a workspace does not execute build scripts, tasks, extensions or project files.
+The terminal executes commands explicitly submitted by the user through /bin/bash -lc. Review commands before running. Opening a workspace does not execute build scripts, tasks, extensions or project files.
 
 ## Not implemented yet
 
-Git UI, .NET template discovery, NuGet UI, LSP, DAP/debugger, multi-document tabs, settings persistence and a complete Debian package remain future milestones. The terminal can run installed tools such as git and dotnet, but that is not a native integration.
+Native Git staging/commit/diff UI, .NET template discovery, NuGet UI, LSP, DAP/debugger, multi-document tabs, settings persistence, file operations and clean-install validation remain future milestones. The Git and .NET toolbar actions currently call the installed command-line tools; they are not full native integrations.
 
-## Requirements and build
+## Requirements
 
-Requirements: CMake 3.21+, C++20 compiler, Qt 6.4+ development packages (Quick and Quick Controls 2), and a Linux desktop session.
+- CMake 3.21+
+- C++20 compiler
+- Qt 6.5+ development packages: Quick, Quick Controls 2 and Widgets
+- dpkg-dev for Debian package generation
+- Linux desktop session
 
-On Linux Mint, install the toolchain and Qt packages available for your Mint/Ubuntu base:
+## Build on Linux Mint
+
+Install the toolchain and Qt development packages available for your Mint/Ubuntu base:
 
     sudo apt update
     sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev
 
-Then build and run:
+Build the application and create a Debian package:
 
     git clone https://github.com/felipesansi/vibe-studio.git
     cd vibe-studio
     chmod +x scripts/build-linux.sh
     ./scripts/build-linux.sh
+
+Run the built application:
+
     ./build/vibe-studio
 
-If CMake cannot find Qt Quick Controls or QML runtime modules, install matching Qt 6 packages for your distribution. Avoid mixing Qt versions from unrelated repositories.
+The generated .deb is placed in the build directory. CMake requires Qt 6.5 or newer; some Linux Mint releases ship an older Qt version in their default repositories. If your package manager offers Qt 6.4, the current code will not configure against it. Do not mix Qt versions from unrelated repositories.
 
 ## Design principles
 
