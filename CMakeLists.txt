@@ -17,6 +17,7 @@ target_compile_options(vibe-studio PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;
 include(GNUInstallDirs)
 install(TARGETS vibe-studio BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/vibe-studio.desktop DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+install(FILES assets/vibe-studio.svg DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps RENAME vibe-studio.svg)
 set(CPACK_PACKAGE_NAME "vibe-studio")
 set(CPACK_PACKAGE_VENDOR "Vibe Studio")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Native Linux development environment")
