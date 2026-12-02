@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vibe Studio
+Comment=Native development environment
+Exec=vibe-studio
+Terminal=false
+Categories=Development;IDE;
+StartupNotify=true
