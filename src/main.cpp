@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QQmlApplicationEngine>
+#include <QUrl>
 #include <QQmlContext>
 #include "CommandService.h"
 #include "FileService.h"
@@ -19,6 +20,6 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("commandService", &commandService);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
-    engine.loadFromModule("VibeStudio", "Main");
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/VibeStudio/qml/Main.qml")));
     return app.exec();
 }
