@@ -61,6 +61,21 @@ ApplicationWindow {
             ToolButton { text: "Abrir arquivo"; onClicked: openResult(fileService.openTextFile()) }
             ToolButton { text: "Salvar"; onClicked: saveCurrentFile() }
             ToolButton { text: "Salvar como"; onClicked: saveAs() }
+            ToolButton {
+                text: "Git status"
+                enabled: projectPath.length > 0 && !commandService.running
+                onClicked: commandService.runCommand("git status --short --branch")
+            }
+            ToolButton {
+                text: ".NET SDK"
+                enabled: !commandService.running
+                onClicked: commandService.runCommand("dotnet --list-sdks && dotnet --list-runtimes")
+            }
+            ToolButton {
+                text: "Build .NET"
+                enabled: projectPath.length > 0 && !commandService.running
+                onClicked: commandService.runCommand("dotnet build")
+            }
             Item { Layout.fillWidth: true }
             ToolButton { text: terminalVisible ? "Ocultar terminal" : "Terminal"; onClicked: terminalVisible = !terminalVisible }
         }
@@ -173,7 +188,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         TextField {
-                            id: commandInput; Layout.fillWidth: true
+                            id: commandInput; Layout.fillWidth: true; enabled: !commandService.running
                             placeholderText: "Digite um comando e pressione Enter…"
                             color: "#e1e8f2"
                             background: Rectangle { color: "#202630"; radius: 4 }
