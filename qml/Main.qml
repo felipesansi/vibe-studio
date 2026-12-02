@@ -278,11 +278,29 @@ ApplicationWindow {
         id: unsavedDialog
         title: "Alterações não salvas"
         modal: true
-        standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
-        onAccepted: saveCurrentFile()
-        onDiscarded: removeActiveDocument()
-        onRejected: close()
-        Label { text: "Salvar as alterações antes de fechar esta aba?" }
+        standardButtons: Dialog.NoButton
+        contentItem: ColumnLayout {
+            spacing: 14
+            Label { text: "Salvar as alterações antes de fechar esta aba?" }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Button {
+                    text: "Salvar"
+                    onClicked: {
+                        if (activeIndex >= 0) {
+                            const doc = documents.get(activeIndex)
+                            if (fileService.saveTextFile(doc.path, doc.content)) {
+                                documents.setProperty(activeIndex, "dirty", false)
+                                unsavedDialog.close()
+                                removeActiveDocument()
+                            } else statusText.text = "Falha ao salvar o arquivo."
+                        }
+                    }
+                }
+                Button { text: "Descartar"; onClicked: { unsavedDialog.close(); removeActiveDocument() } }
+                Button { text: "Cancelar"; onClicked: unsavedDialog.close() }
+            }
+        }
     }
     Dialog {
         id: newFileDialog
