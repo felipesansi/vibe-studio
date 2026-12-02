@@ -1,4 +1,4 @@
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include "CommandService.h"
@@ -6,10 +6,10 @@
 #include "WorkspaceModel.h"
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("Vibe Studio");
-    QGuiApplication::setApplicationVersion("0.2.0");
-    QGuiApplication::setOrganizationName("Vibe Studio");
+    QApplication app(argc, argv);
+    QApplication::setApplicationName("Vibe Studio");
+    QApplication::setApplicationVersion("0.2.0");
+    QApplication::setOrganizationName("Vibe Studio");
     QQmlApplicationEngine engine;
     FileService fileService;
     WorkspaceModel workspaceModel;
