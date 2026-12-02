@@ -11,19 +11,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install build tools
+      - name: Install Qt and build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build dpkg-dev libgl1-mesa-dev libopengl-dev libegl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev
-      - name: Install Qt 6.8
-        run: |
-          python3 -m pip install --user --break-system-packages aqtinstall
-          "$HOME/.local/bin/aqt" install-qt linux desktop 6.8.3 linux_gcc_64 --outputdir "$RUNNER_TEMP/Qt"
-          QT_PREFIX="$(find "$RUNNER_TEMP/Qt" -name Qt6Config.cmake -print -quit | sed 's#/lib/cmake/Qt6/Qt6Config.cmake$##')"
-          test -n "$QT_PREFIX"
-          echo "QT_PREFIX=$QT_PREFIX" >> "$GITHUB_ENV"
+          sudo apt-get install -y build-essential cmake ninja-build dpkg-dev qt6-base-dev qt6-declarative-dev qt6-tools-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_PREFIX"
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Compile
         run: cmake --build build --parallel 2
       - name: Package Debian
