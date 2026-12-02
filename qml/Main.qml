@@ -52,6 +52,17 @@ ApplicationWindow {
         documents.setProperty(activeIndex, "dirty", false)
         statusText.text = "Salvo: " + doc.path
     }
+    function saveAll() {
+        let saved = 0
+        for (let i = 0; i < documents.count; i++) {
+            const doc = documents.get(i)
+            if (doc.dirty && fileService.saveTextFile(doc.path, doc.content)) {
+                documents.setProperty(i, "dirty", false)
+                saved++
+            }
+        }
+        statusText.text = saved + " arquivo(s) salvo(s)."
+    }
     function saveAs() {
         if (activeIndex < 0) return
         const path = fileService.chooseSaveFile(documents.get(activeIndex).path)
@@ -87,6 +98,7 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: StandardKey.Save; onActivated: saveCurrentFile() }
+    Shortcut { sequence: "Ctrl+Shift+Alt+S"; onActivated: saveAll() }
     Shortcut { sequence: StandardKey.Open; onActivated: openResult(fileService.openTextFile()) }
     Shortcut { sequence: StandardKey.Find; onActivated: { findField.forceActiveFocus(); findField.selectAll() } }
     Shortcut { sequence: "Ctrl+W"; onActivated: closeActiveDocument() }
@@ -116,6 +128,7 @@ ApplicationWindow {
             }
             ToolButton { text: "Abrir"; onClicked: openResult(fileService.openTextFile()) }
             ToolButton { text: "Salvar"; enabled: activeIndex >= 0; onClicked: saveCurrentFile() }
+            ToolButton { text: "Salvar tudo"; enabled: documents.count > 0; onClicked: saveAll() }
             ToolButton { text: "A−"; onClicked: settingsService.setEditorFontSize(settingsService.editorFontSize - 1) }
             ToolButton { text: "A+"; onClicked: settingsService.setEditorFontSize(settingsService.editorFontSize + 1) }
             ToolButton { text: "Fechar aba"; enabled: activeIndex >= 0; onClicked: closeActiveDocument() }
