@@ -5,49 +5,104 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
     visible: true
-    width: 1360
-    height: 860
-    minimumWidth: 900
-    minimumHeight: 620
-    title: currentFile.length ? "Vibe Studio — " + currentFile.split("/").pop() : "Vibe Studio"
+    width: 1440
+    height: 900
+    minimumWidth: 940
+    minimumHeight: 640
+    title: "Vibe Studio" + (activeIndex >= 0 ? " — " + documents.get(activeIndex).path.split("/").pop() + (documents.get(activeIndex).dirty ? " •" : "") : "")
     color: "#171a21"
-    property string currentFile: ""
     property string projectPath: ""
+    property string selectedPath: ""
+    property int activeIndex: -1
+    property bool syncingEditor: false
     property bool terminalVisible: true
 
+    ListModel { id: documents }
+
+    function shellQuote(value) { return "'" + value.replace(/'/g, "'\\''") + "'" }
+    function activateDocument(index) {
+        if (index < 0 || index >= documents.count) return
+        activeIndex = index
+        syncingEditor = true
+        editor.text = documents.get(index).content
+        editor.cursorPosition = 0
+        syncingEditor = false
+    }
     function openResult(result) {
-        if (!result || result.length === 0) return
+        if (!result || result.length === 0) { statusText.text = "Não foi possível abrir o arquivo (texto até 4 MB)."; return }
         const splitAt = result.indexOf("\u0000")
         if (splitAt < 0) return
-        currentFile = result.slice(0, splitAt)
-        editor.text = result.slice(splitAt + 1)
-        editor.cursorPosition = 0
+        const path = result.slice(0, splitAt)
+        const content = result.slice(splitAt + 1)
+        for (let i = 0; i < documents.count; i++) {
+            if (documents.get(i).path === path) { activateDocument(i); return }
+        }
+        documents.append({ path: path, content: content, dirty: false })
+        activateDocument(documents.count - 1)
+        statusText.text = "Arquivo aberto: " + path
     }
     function openFile(path) { openResult(fileService.openPath(path)) }
     function saveCurrentFile() {
-        if (!currentFile.length) { saveAs(); return }
-        if (!fileService.saveTextFile(currentFile, editor.text))
-            statusText.text = "Falha ao salvar: " + currentFile
-        else statusText.text = "Salvo: " + currentFile
+        if (activeIndex < 0) { saveAs(); return }
+        const doc = documents.get(activeIndex)
+        if (!fileService.saveTextFile(doc.path, doc.content)) {
+            statusText.text = "Falha ao salvar: " + doc.path
+            return
+        }
+        documents.setProperty(activeIndex, "dirty", false)
+        statusText.text = "Salvo: " + doc.path
     }
     function saveAs() {
-        const path = fileService.chooseSaveFile(currentFile)
-        if (path.length) { currentFile = path; saveCurrentFile() }
+        if (activeIndex < 0) return
+        const path = fileService.chooseSaveFile(documents.get(activeIndex).path)
+        if (path.length && fileService.saveTextFile(path, editor.text)) {
+            documents.setProperty(activeIndex, "path", path)
+            documents.setProperty(activeIndex, "content", editor.text)
+            documents.setProperty(activeIndex, "dirty", false)
+            statusText.text = "Salvo como: " + path
+        }
     }
+    function closeActiveDocument() {
+        if (activeIndex < 0) return
+        if (documents.get(activeIndex).dirty) { unsavedDialog.open(); return }
+        removeActiveDocument()
+    }
+    function removeActiveDocument() {
+        if (activeIndex < 0) return
+        documents.remove(activeIndex)
+        if (documents.count === 0) {
+            activeIndex = -1
+            syncingEditor = true
+            editor.clear()
+            syncingEditor = false
+        } else activateDocument(Math.min(activeIndex, documents.count - 1))
+    }
+    function runGit(command) {
+        if (projectPath.length && !commandService.running)
+            commandService.runCommand("git -C " + shellQuote(projectPath) + " " + command)
+    }
+    function appendTerminal(text) {
+        terminalOutput.text += text
+        terminalOutput.cursorPosition = terminalOutput.length
+    }
+
     Shortcut { sequence: StandardKey.Save; onActivated: saveCurrentFile() }
     Shortcut { sequence: StandardKey.Open; onActivated: openResult(fileService.openTextFile()) }
+    Shortcut { sequence: StandardKey.Find; onActivated: { findField.forceActiveFocus(); findField.selectAll() } }
+    Shortcut { sequence: "Ctrl+W"; onActivated: closeActiveDocument() }
+    Shortcut { sequence: "Ctrl+Shift+S"; onActivated: saveAs() }
 
     header: ToolBar {
         background: Rectangle { color: "#202630" }
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 8
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 4
             Label { text: "VIBE"; color: "#e7edf7"; font.pixelSize: 17; font.bold: true }
             Label { text: "STUDIO"; color: "#70b7ff"; font.pixelSize: 17; font.bold: true }
             ToolButton {
-                text: "Abrir projeto"
+                text: "Projeto"
                 onClicked: {
                     const path = fileService.chooseFolder()
                     if (path.length) {
@@ -58,26 +113,14 @@ ApplicationWindow {
                     }
                 }
             }
-            ToolButton { text: "Abrir arquivo"; onClicked: openResult(fileService.openTextFile()) }
-            ToolButton { text: "Salvar"; onClicked: saveCurrentFile() }
-            ToolButton { text: "Salvar como"; onClicked: saveAs() }
-            ToolButton {
-                text: "Git status"
-                enabled: projectPath.length > 0 && !commandService.running
-                onClicked: commandService.runCommand("git status --short --branch")
-            }
-            ToolButton {
-                text: ".NET SDK"
-                enabled: !commandService.running
-                onClicked: commandService.runCommand("dotnet --list-sdks && dotnet --list-runtimes")
-            }
-            ToolButton {
-                text: "Build .NET"
-                enabled: projectPath.length > 0 && !commandService.running
-                onClicked: commandService.runCommand("dotnet build")
-            }
+            ToolButton { text: "Abrir"; onClicked: openResult(fileService.openTextFile()) }
+            ToolButton { text: "Salvar"; enabled: activeIndex >= 0; onClicked: saveCurrentFile() }
+            ToolButton { text: "Fechar aba"; enabled: activeIndex >= 0; onClicked: closeActiveDocument() }
+            ToolButton { text: "Novo arquivo"; enabled: projectPath.length > 0; onClicked: newFileDialog.open() }
+            ToolButton { text: "Renomear"; enabled: selectedPath.length > 0; onClicked: { renameField.text = selectedPath.split("/").pop(); renameDialog.open() } }
+            ToolButton { text: "Excluir"; enabled: selectedPath.length > 0; onClicked: deleteDialog.open() }
             Item { Layout.fillWidth: true }
-            ToolButton { text: terminalVisible ? "Ocultar terminal" : "Terminal"; onClicked: terminalVisible = !terminalVisible }
+            ToolButton { text: "Terminal"; onClicked: terminalVisible = !terminalVisible }
         }
     }
 
@@ -85,21 +128,21 @@ ApplicationWindow {
         anchors.fill: parent
         orientation: Qt.Horizontal
         Rectangle {
-            SplitView.preferredWidth: 270
-            SplitView.minimumWidth: 190
-            SplitView.maximumWidth: 420
+            SplitView.preferredWidth: 285
+            SplitView.minimumWidth: 205
+            SplitView.maximumWidth: 430
             color: "#1d222b"
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 0
-                Label {
-                    text: "EXPLORADOR"; color: "#aab7c8"; font.bold: true; font.pixelSize: 11
-                    Layout.fillWidth: true; padding: 14
-                }
-                Label {
-                    text: projectPath.length ? projectPath.split("/").pop() : "Nenhum projeto aberto"
-                    color: "#e4eaf3"; elide: Text.ElideMiddle
-                    Layout.fillWidth: true; leftPadding: 14; rightPadding: 8; bottomPadding: 10
+                Label { text: "EXPLORADOR"; color: "#aab7c8"; font.bold: true; font.pixelSize: 11; Layout.fillWidth: true; padding: 13 }
+                Label { text: projectPath.length ? projectPath.split("/").pop() : "Nenhum projeto aberto"; color: "#e4eaf3"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 13; rightPadding: 8; bottomPadding: 9 }
+                TextField {
+                    id: explorerSearch
+                    Layout.fillWidth: true
+                    Layout.margins: 8
+                    placeholderText: "Filtrar arquivos e pastas…"
+                    onTextChanged: workspaceModel.filter = text
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#303744" }
                 ListView {
@@ -107,27 +150,29 @@ ApplicationWindow {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true
                     model: workspaceModel
                     delegate: ItemDelegate {
-                        width: ListView.view.width; height: 30; leftPadding: 10 + depth * 13
+                        width: ListView.view.width; height: 29; leftPadding: 9 + depth * 12
+                        highlighted: selectedPath === path
                         contentItem: RowLayout {
-                            spacing: 7
+                            spacing: 6
                             Label { text: isDirectory ? "▸" : "·"; color: isDirectory ? "#e5b567" : "#8393a8" }
-                            Label {
-                                text: name; color: isDirectory ? "#e7c98c" : "#c8d2e0"
-                                elide: Text.ElideMiddle; Layout.fillWidth: true
-                            }
+                            Label { text: name; color: isDirectory ? "#e7c98c" : "#c8d2e0"; elide: Text.ElideMiddle; Layout.fillWidth: true }
                         }
-                        background: Rectangle { color: parent.hovered ? "#2b3442" : "transparent" }
-                        onClicked: { if (isDirectory) statusText.text = path; else openFile(path) }
+                        background: Rectangle { color: parent.highlighted ? "#34445a" : (parent.hovered ? "#2b3442" : "transparent") }
+                        onClicked: {
+                            selectedPath = path
+                            if (!isDirectory) openFile(path)
+                        }
                     }
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#303744" }
-                Label {
-                    text: "Pastas geradas e dependências são ocultadas"
-                    color: "#78869a"; font.pixelSize: 10; wrapMode: Text.WordWrap
-                    Layout.fillWidth: true; padding: 10
+                RowLayout {
+                    Layout.fillWidth: true
+                    ToolButton { text: "Atualizar"; onClicked: workspaceModel.refresh() }
+                    Label { text: "Até 4.000 itens"; color: "#78869a"; font.pixelSize: 10 }
                 }
             }
         }
+
         SplitView {
             orientation: Qt.Vertical
             SplitView.fillWidth: true
@@ -136,16 +181,35 @@ ApplicationWindow {
                 SplitView.fillWidth: true; SplitView.fillHeight: true; color: "#171a21"
                 ColumnLayout {
                     anchors.fill: parent; spacing: 0
-                    Rectangle {
-                        Layout.fillWidth: true; height: 36; color: "#202630"
-                        RowLayout {
-                            anchors.fill: parent
-                            Label {
-                                text: currentFile.length ? currentFile : "Bem-vindo ao Vibe Studio"
-                                color: "#cbd5e1"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 12
+                    TabBar {
+                        id: tabBar
+                        Layout.fillWidth: true
+                        currentIndex: activeIndex
+                        background: Rectangle { color: "#202630" }
+                        Repeater {
+                            model: documents
+                            TabButton {
+                                text: (dirty ? "● " : "") + path.split("/").pop()
+                                width: Math.max(110, implicitWidth)
+                                onClicked: activateDocument(index)
                             }
-                            Label { text: "TEXTO"; color: "#7f91a8"; rightPadding: 12; font.pixelSize: 11 }
                         }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        TextField {
+                            id: findField
+                            Layout.fillWidth: true
+                            placeholderText: "Localizar no arquivo (Ctrl+F)"
+                            visible: findMode.checked
+                            onAccepted: {
+                                const at = editor.text.indexOf(text, editor.cursorPosition)
+                                if (at >= 0) { editor.select(at, at + text.length); editor.forceActiveFocus() }
+                                else statusText.text = "Texto não encontrado."
+                            }
+                        }
+                        CheckBox { id: findMode; text: "Buscar"; checked: false; onToggled: if (checked) findField.forceActiveFocus() }
+                        Label { text: activeIndex >= 0 ? documents.get(activeIndex).path : "Bem-vindo ao Vibe Studio"; color: "#9aaac0"; elide: Text.ElideMiddle; Layout.fillWidth: true }
                     }
                     TextArea {
                         id: editor
@@ -154,27 +218,37 @@ ApplicationWindow {
                         font.family: "monospace"; font.pixelSize: 14
                         wrapMode: TextEdit.NoWrap; selectByMouse: true; tabStopDistance: 32
                         leftPadding: 16; topPadding: 14
-                        placeholderText: "Abra uma pasta ou arquivo para começar.\n\nAtalhos: Ctrl+O abrir · Ctrl+S salvar"
+                        placeholderText: "Abra uma pasta ou arquivo para começar.\nCtrl+O abrir · Ctrl+S salvar · Ctrl+F localizar · Ctrl+W fechar aba"
                         background: Rectangle { color: "#171a21" }
+                        onTextChanged: {
+                            if (!syncingEditor && activeIndex >= 0) {
+                                documents.setProperty(activeIndex, "content", text)
+                                documents.setProperty(activeIndex, "dirty", true)
+                            }
+                        }
                     }
                 }
             }
             Rectangle {
-                SplitView.preferredHeight: terminalVisible ? 220 : 0
-                SplitView.minimumHeight: terminalVisible ? 120 : 0
-                SplitView.maximumHeight: 420
+                SplitView.preferredHeight: terminalVisible ? 230 : 0
+                SplitView.minimumHeight: terminalVisible ? 110 : 0
+                SplitView.maximumHeight: 440
                 visible: terminalVisible
                 color: "#11151c"
                 ColumnLayout {
                     anchors.fill: parent; spacing: 0
                     RowLayout {
                         Layout.fillWidth: true; height: 34
-                        Label { text: "TERMINAL"; color: "#aebbd0"; font.bold: true; font.pixelSize: 11; leftPadding: 12 }
+                        Label { text: "TERMINAL / SAÍDA"; color: "#aebbd0"; font.bold: true; font.pixelSize: 11; leftPadding: 12 }
                         Item { Layout.fillWidth: true }
-                        ToolButton {
-                            text: commandService.running ? "Parar" : "Limpar"
-                            onClicked: { if (commandService.running) commandService.stop(); else terminalOutput.clear() }
-                        }
+                        ToolButton { text: "Git status"; enabled: projectPath.length > 0 && !commandService.running; onClicked: runGit("status --short --branch") }
+                        ToolButton { text: "Diff"; enabled: projectPath.length > 0 && !commandService.running; onClicked: runGit("diff --") }
+                        ToolButton { text: "Stage all"; enabled: projectPath.length > 0 && !commandService.running; onClicked: runGit("add -A") }
+                        ToolButton { text: "Commit"; enabled: projectPath.length > 0 && !commandService.running; onClicked: commitDialog.open() }
+                        ToolButton { text: ".NET"; enabled: !commandService.running; onClicked: commandService.runCommand("dotnet --info && dotnet workload list") }
+                        ToolButton { text: "Templates"; enabled: !commandService.running; onClicked: commandService.runCommand("dotnet new list") }
+                        ToolButton { text: "NuGet"; enabled: !commandService.running && projectPath.length > 0; onClicked: nugetDialog.open() }
+                        ToolButton { text: commandService.running ? "Parar" : "Limpar"; onClicked: { if (commandService.running) commandService.stop(); else terminalOutput.clear() } }
                     }
                     ScrollView {
                         Layout.fillWidth: true; Layout.fillHeight: true
@@ -189,47 +263,110 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         TextField {
                             id: commandInput; Layout.fillWidth: true; enabled: !commandService.running
-                            placeholderText: "Digite um comando e pressione Enter…"
-                            color: "#e1e8f2"
-                            background: Rectangle { color: "#202630"; radius: 4 }
+                            placeholderText: "Comando explícito — executado como usuário atual…"
+                            color: "#e1e8f2"; background: Rectangle { color: "#202630"; radius: 4 }
                             onAccepted: { commandService.runCommand(text); text = "" }
                         }
-                        Button {
-                            text: "Executar"
-                            enabled: !commandService.running && commandInput.text.trim().length > 0
-                            onClicked: { commandService.runCommand(commandInput.text); commandInput.text = "" }
-                        }
+                        Button { text: "Executar"; enabled: !commandService.running && commandInput.text.trim().length > 0; onClicked: { commandService.runCommand(commandInput.text); commandInput.text = "" } }
                     }
                 }
             }
         }
     }
 
+    Dialog {
+        id: unsavedDialog
+        title: "Alterações não salvas"
+        modal: true
+        standardButtons: Dialog.Save | Dialog.Discard | Dialog.Cancel
+        onAccepted: saveCurrentFile()
+        onDiscarded: removeActiveDocument()
+        onRejected: close()
+        Label { text: "Salvar as alterações antes de fechar esta aba?" }
+    }
+    Dialog {
+        id: newFileDialog
+        title: "Criar arquivo"
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: TextField { id: newFileName; placeholderText: "Ex.: src/main.cpp"; width: 360 }
+        onAccepted: {
+            const path = projectPath + "/" + newFileName.text
+            if (newFileName.text.length && fileService.createTextFile(path)) {
+                workspaceModel.refresh(); openFile(path); selectedPath = path
+            } else statusText.text = "Não foi possível criar o arquivo."
+            newFileName.clear()
+        }
+    }
+    Dialog {
+        id: renameDialog
+        title: "Renomear arquivo"
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: TextField { id: renameField; width: 360 }
+        onAccepted: {
+            const parentPath = selectedPath.substring(0, selectedPath.lastIndexOf("/"))
+            const newPath = parentPath + "/" + renameField.text
+            if (fileService.renamePath(selectedPath, newPath)) {
+                if (activeIndex >= 0 && documents.get(activeIndex).path === selectedPath) {
+                    documents.setProperty(activeIndex, "path", newPath)
+                }
+                selectedPath = newPath; workspaceModel.refresh()
+            } else statusText.text = "Não foi possível renomear."
+        }
+    }
+    Dialog {
+        id: deleteDialog
+        title: "Excluir arquivo"
+        modal: true
+        standardButtons: Dialog.Yes | Dialog.No
+        Label { text: "Excluir permanentemente " + selectedPath + "? Pastas não são excluídas por esta ação." }
+        onAccepted: {
+            if (fileService.deleteFile(selectedPath)) {
+                for (let i = documents.count - 1; i >= 0; i--)
+                    if (documents.get(i).path === selectedPath) { activeIndex = i; removeActiveDocument() }
+                selectedPath = ""; workspaceModel.refresh()
+            } else statusText.text = "Não foi possível excluir. Selecione um arquivo."
+        }
+    }
+    Dialog {
+        id: commitDialog
+        title: "Criar commit Git"
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: TextField { id: commitMessage; width: 400; placeholderText: "Mensagem do commit" }
+        onAccepted: {
+            if (commitMessage.text.trim().length)
+                runGit("commit -m " + shellQuote(commitMessage.text.trim()))
+            commitMessage.clear()
+        }
+    }
+    Dialog {
+        id: nugetDialog
+        title: "Adicionar pacote NuGet"
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: TextField { id: nugetPackage; width: 400; placeholderText: "Nome do pacote (ex.: Newtonsoft.Json)" }
+        onAccepted: {
+            const pkg = nugetPackage.text.trim()
+            if (/^[A-Za-z0-9_.-]+$/.test(pkg) && projectPath.length)
+                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet add package " + shellQuote(pkg))
+            else statusText.text = "Nome de pacote inválido."
+            nugetPackage.clear()
+        }
+    }
+
     footer: Rectangle {
-        height: 26; color: "#202630"
+        height: 27; color: "#202630"
         RowLayout {
             anchors.fill: parent
-            Label {
-                id: statusText; text: projectPath.length ? projectPath : "Pronto"
-                color: "#a9b8ca"; elide: Text.ElideMiddle; Layout.fillWidth: true
-                leftPadding: 10; font.pixelSize: 11
-            }
-            Label {
-                text: commandService.running ? "Terminal em execução" : "Linux · Qt 6 · C++20"
-                color: commandService.running ? "#78c99a" : "#8090a5"
-                rightPadding: 10; font.pixelSize: 11
-            }
+            Label { id: statusText; text: projectPath.length ? projectPath : "Pronto"; color: "#a9b8ca"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 10; font.pixelSize: 11 }
+            Label { text: commandService.running ? "Processo em execução" : "Linux · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
         }
     }
     Connections {
         target: commandService
-        function onOutputReceived(text) {
-            terminalOutput.text += text
-            terminalOutput.cursorPosition = terminalOutput.length
-        }
-        function onErrorReceived(text) {
-            terminalOutput.text += text
-            terminalOutput.cursorPosition = terminalOutput.length
-        }
+        function onOutputReceived(text) { appendTerminal(text) }
+        function onErrorReceived(text) { appendTerminal(text) }
     }
 }
