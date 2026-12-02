@@ -22,12 +22,12 @@ This is an actively developed workbench, not yet a full Visual Studio replacemen
 
 ## Build on Linux Mint
 
-Required: CMake 3.21+, C++20 compiler, Qt 6.5+ (Quick, Quick Controls 2 and Widgets), Ninja and dpkg-dev.
+Required: CMake 3.21+, C++20 compiler, Qt 6.4+ (Quick, Quick Controls 2 and Widgets), Ninja and dpkg-dev.
 
     sudo apt update
     sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev
 
-    git clone -b feature/ide-workbench https://github.com/felipesansi/vibe-studio.git
+    git clone -b feature/ide-workbench --single-branch https://github.com/felipesansi/vibe-studio.git
     cd vibe-studio
     chmod +x scripts/build-linux.sh
     ./scripts/build-linux.sh
@@ -36,7 +36,7 @@ Run:
 
     ./build/vibe-studio
 
-The build script also attempts to create a Debian package. Some Linux Mint releases ship Qt 6.4 or older; this source currently requires Qt 6.5+. Do not mix Qt installations from unrelated repositories. The CI workflow uses aqtinstall to provision Qt in GitHub Actions.
+The build script also attempts to create a Debian package. The CI workflow builds against the distribution's Qt packages so dpkg can calculate runtime dependencies. If your Linux Mint release does not provide Qt 6 development packages, a matching Qt 6 SDK must be installed separately.
 
 ## Documentation
 
@@ -44,6 +44,7 @@ The build script also attempts to create a Debian package. Some Linux Mint relea
 - Roadmap: docs/ROADMAP.md
 - Linux Mint smoke tests: docs/TESTING.md
 - CI toolchain: docs/CI.md
+- Language tooling status: docs/TOOLING.md
 
 ## Independence and licensing
 
