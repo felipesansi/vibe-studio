@@ -329,7 +329,7 @@ ApplicationWindow {
         contentItem: TextField { id: newFileName; placeholderText: "Ex.: src/main.cpp"; width: 360 }
         onAccepted: {
             const path = projectPath + "/" + newFileName.text
-            if (newFileName.text.length && fileService.createTextFile(path)) {
+            if (/^[A-Za-z0-9_.-]+$/.test(newFileName.text) && newFileName.text !== "." && newFileName.text !== ".." && fileService.createTextFile(path)) {
                 workspaceModel.refresh(); openFile(path); selectedPath = path
             } else statusText.text = "Não foi possível criar o arquivo."
             newFileName.clear()
@@ -344,7 +344,7 @@ ApplicationWindow {
         onAccepted: {
             const parentPath = selectedPath.substring(0, selectedPath.lastIndexOf("/"))
             const newPath = parentPath + "/" + renameField.text
-            if (fileService.renamePath(selectedPath, newPath)) {
+            if (/^[A-Za-z0-9_.-]+$/.test(renameField.text) && renameField.text !== "." && renameField.text !== ".." && fileService.renamePath(selectedPath, newPath)) {
                 if (activeIndex >= 0 && documents.get(activeIndex).path === selectedPath) {
                     documents.setProperty(activeIndex, "path", newPath)
                 }
