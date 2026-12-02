@@ -4,6 +4,7 @@ Name=Vibe Studio
 GenericName=Integrated Development Environment
 Comment=Native Linux development environment
 Exec=vibe-studio %F
+Icon=vibe-studio
 Terminal=false
 Categories=Development;IDE;TextEditor;
 StartupNotify=true
