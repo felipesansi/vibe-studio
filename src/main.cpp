@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("settingsService", &settingsService);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
-    engine.load(QUrl(QStringLiteral("qrc:/VibeStudio/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (engine.rootObjects().isEmpty()) return EXIT_FAILURE;
     if (QCoreApplication::arguments().contains(QStringLiteral("--smoke-test")))
         QTimer::singleShot(800, &app, &QCoreApplication::quit);
