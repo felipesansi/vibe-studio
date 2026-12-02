@@ -109,12 +109,15 @@ ApplicationWindow {
                         projectPath = path
                         workspaceModel.setRootPath(path)
                         commandService.setWorkingDirectory(path)
+                        settingsService.setLastWorkspace(path)
                         statusText.text = "Projeto: " + path
                     }
                 }
             }
             ToolButton { text: "Abrir"; onClicked: openResult(fileService.openTextFile()) }
             ToolButton { text: "Salvar"; enabled: activeIndex >= 0; onClicked: saveCurrentFile() }
+            ToolButton { text: "A−"; onClicked: settingsService.setEditorFontSize(settingsService.editorFontSize - 1) }
+            ToolButton { text: "A+"; onClicked: settingsService.setEditorFontSize(settingsService.editorFontSize + 1) }
             ToolButton { text: "Fechar aba"; enabled: activeIndex >= 0; onClicked: closeActiveDocument() }
             ToolButton { text: "Novo arquivo"; enabled: projectPath.length > 0; onClicked: newFileDialog.open() }
             ToolButton { text: "Renomear"; enabled: selectedPath.length > 0; onClicked: { renameField.text = selectedPath.split("/").pop(); renameDialog.open() } }
@@ -215,7 +218,7 @@ ApplicationWindow {
                         id: editor
                         Layout.fillWidth: true; Layout.fillHeight: true
                         color: "#dce5f2"; selectionColor: "#315b89"; selectedTextColor: "white"
-                        font.family: "monospace"; font.pixelSize: 14
+                        font.family: "monospace"; font.pixelSize: settingsService.editorFontSize
                         wrapMode: TextEdit.NoWrap; selectByMouse: true; tabStopDistance: 32
                         leftPadding: 16; topPadding: 14
                         placeholderText: "Abra uma pasta ou arquivo para começar.\nCtrl+O abrir · Ctrl+S salvar · Ctrl+F localizar · Ctrl+W fechar aba"
@@ -402,6 +405,14 @@ ApplicationWindow {
             anchors.fill: parent
             Label { id: statusText; text: projectPath.length ? projectPath : "Pronto"; color: "#a9b8ca"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 10; font.pixelSize: 11 }
             Label { text: commandService.running ? "Processo em execução" : "Linux · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
+        }
+    }
+    Component.onCompleted: {
+        if (settingsService.lastWorkspace.length) {
+            projectPath = settingsService.lastWorkspace
+            workspaceModel.setRootPath(projectPath)
+            commandService.setWorkingDirectory(projectPath)
+            statusText.text = "Projeto restaurado: " + projectPath
         }
     }
     Connections {
