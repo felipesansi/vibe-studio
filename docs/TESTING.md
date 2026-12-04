@@ -1,8 +1,10 @@
-# Linux Mint smoke test
+# Linux Mint and Zorin OS smoke test
 
 The feature branch must pass the GitHub Actions compile/package workflow and these manual checks before release.
 
 ## 1. Build
+
+Run the same build steps on a supported Linux Mint release and on Zorin OS. The project uses the same source and DEB packaging configuration for both.
 
     sudo apt update
     sudo apt install -y build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev qt6-tools-dev dpkg-dev libgl1-mesa-dev libopengl-dev libegl1-mesa-dev
