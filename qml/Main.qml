@@ -495,7 +495,11 @@ ApplicationWindow {
             } else if (nugetAction.currentIndex === 3) {
                 command = "dotnet package list"
             } else if (nugetAction.currentIndex === 4) {
-                command = "dotnet list package --outdated"
+                command = "dotnet package list --outdated"
+            } else if (nugetAction.currentIndex === 5) {
+                command = "dotnet package update"
+            } else if (nugetAction.currentIndex === 6) {
+                command = "dotnet package update --vulnerable"
             }
             if (command.length && projectPath.length)
                 commandService.runCommand("cd " + shellQuote(projectPath) + " && " + command)
