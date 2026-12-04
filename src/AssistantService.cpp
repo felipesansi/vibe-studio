@@ -94,7 +94,6 @@ void AssistantService::sendMessage(const QString &endpoint,
 
     setBusy(true);
     m_reply = m_network.post(request, QJsonDocument(payload).toJson(QJsonDocument::Compact));
-    m_reply->setTransferTimeout(120000);
 
     connect(m_reply, &QNetworkReply::finished, this, [this] {
         if (!m_reply) {
