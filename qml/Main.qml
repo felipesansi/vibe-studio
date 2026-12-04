@@ -445,7 +445,9 @@ ApplicationWindow {
                     "Remover pacote",
                     "Pesquisar no NuGet",
                     "Listar pacotes instalados",
-                    "Ver pacotes desatualizados"
+                    "Ver pacotes desatualizados",
+                    "Atualizar todos os pacotes",
+                    "Atualizar pacotes vulneráveis"
                 ]
             }
             TextField {
