@@ -12,7 +12,7 @@ Independent native Linux IDE/workbench built with Qt 6, C++20 and QML. The curre
 - Integrated terminal with streamed stdout/stderr, cancellation and project working directory.
 - Git status, diff, stage-all and commit actions backed by the installed Git CLI.
 - Integrated Vibe AI chat with an OpenAI-compatible endpoint, conversation history and optional read-only context from the active editor. Default configuration targets a local Ollama model.
-- .NET SDK/workload inspection, template listing, project creation, build, run, test and NuGet package addition.
+- .NET 10/11 SDK and project workflows, ASP.NET Core templates, build/run/test and NuGet package management.
 - CPack Debian packaging configuration and GitHub Actions Linux build workflow.
 
 Opening a workspace only scans file metadata. It does not run project code. Commands are executed only after a user action and run with the current desktop user's permissions. Review terminal commands before execution.
@@ -25,7 +25,7 @@ The default local provider is Ollama at `http://localhost:11434/v1/chat/completi
 
 ## Important current limitations
 
-This is an actively developed workbench, not yet a full Visual Studio replacement. The editor currently has no syntax highlighting, LSP client or DAP debugger. Git and .NET operations use command-line tools rather than full native interfaces. NuGet package search/update/remove UI, workspace-wide search/replace, settings persistence, crash recovery and clean-install validation remain outstanding. The Linux CI workflow has not yet been confirmed green, and local Linux Mint runtime testing is still required.
+This is an actively developed workbench, not yet a full Visual Studio replacement. The editor currently has no syntax highlighting, LSP client or DAP debugger. Git and .NET operations use command-line tools rather than full native interfaces. Workspace-wide search/replace, settings persistence, crash recovery, full LSP/DAP integration and clean-install validation remain outstanding. Vibe AI currently provides advisory chat; it does not apply code edits automatically. The Linux CI workflow has not yet been confirmed green, and local Linux Mint runtime testing is still required.
 
 ## Linux Mint and Zorin OS compatibility
 
