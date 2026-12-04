@@ -9,7 +9,8 @@ qt_standard_project_setup()
 qt_add_executable(vibe-studio
     src/main.cpp src/FileService.h src/FileService.cpp
     src/WorkspaceModel.h src/WorkspaceModel.cpp
-    src/CommandService.h src/CommandService.cpp\n    src/AssistantService.h src/AssistantService.cpp
+    src/CommandService.h src/CommandService.cpp
+    src/AssistantService.h src/AssistantService.cpp
     src/SettingsService.h src/SettingsService.cpp
 )
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
