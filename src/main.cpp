@@ -7,7 +7,7 @@
 #include "CommandService.h"
 #include "FileService.h"
 #include "WorkspaceModel.h"
-#include "SettingsService.h"
+#include "SettingsService.h"\n#include "AssistantService.h"
 namespace {
 QString detectedLinuxDistribution()
 {
@@ -50,11 +50,11 @@ int main(int argc, char *argv[])
     FileService fileService;
     WorkspaceModel workspaceModel;
     CommandService commandService;
-    SettingsService settingsService;
+    SettingsService settingsService;\n    AssistantService assistantService;
     engine.rootContext()->setContextProperty("fileService", &fileService);
     engine.rootContext()->setContextProperty("workspaceModel", &workspaceModel);
     engine.rootContext()->setContextProperty("commandService", &commandService);
-    engine.rootContext()->setContextProperty("settingsService", &settingsService);
+    engine.rootContext()->setContextProperty("settingsService", &settingsService);\n    engine.rootContext()->setContextProperty("assistantService", &assistantService);
     engine.rootContext()->setContextProperty("linuxDistributionLabel", detectedLinuxDistribution());
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(EXIT_FAILURE); }, Qt::QueuedConnection);
