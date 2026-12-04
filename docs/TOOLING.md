@@ -33,10 +33,10 @@ Never run the IDE as root. Do not automatically execute workspace tasks, build s
 The project wizard lets the user select .NET 10 (net10.0) or .NET 11 (net11.0) and a template. Web API creation supports Controllers; leave the option unchecked for the template's default Minimal API style. The selected SDK must be installed locally and must include the selected target framework. The IDE does not silently install SDKs or change an existing project's TargetFramework.
 
 The NuGet dialog runs package operations in the currently opened workspace directory:
-- Add: `dotnet add package <ID> [--version <version>]`
-- Remove: `dotnet remove package <ID>`
+- Add: `dotnet package add <ID> [--version <version>]`
+- Remove: `dotnet package remove <ID>`
 - Search: `dotnet package search <term> --take 20` (SDK 10 or newer)
-- List: `dotnet list package`
-- Outdated: `dotnet list package --outdated`
+- List: `dotnet package list`
+- Outdated: `dotnet package list --outdated`
 
 For a workspace containing multiple project files, open the specific project directory before package operations to avoid ambiguous CLI targeting. Review package versions and transitive dependencies before accepting changes.
