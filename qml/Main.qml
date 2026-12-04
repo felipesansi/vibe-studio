@@ -380,35 +380,114 @@ ApplicationWindow {
     }
     Dialog {
         id: templateDialog
-        title: "Criar projeto .NET"
+        title: "Criar projeto .NET 10 / .NET 11"
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: ColumnLayout {
-            width: 380
-            TextField { id: templateName; Layout.fillWidth: true; text: "console"; placeholderText: "Template: console, webapi, mvc, classlib…" }
-            TextField { id: projectName; Layout.fillWidth: true; text: "NovoProjeto"; placeholderText: "Nome do projeto" }
-            Label { text: "Veja os templates disponíveis no botão Templates."; color: "#8e9caf"; wrapMode: Text.WordWrap }
+            width: 410
+            Label { text: "Tipo de projeto"; color: "#aebbd0" }
+            ComboBox {
+                id: templateName
+                Layout.fillWidth: true
+                model: [
+                    { text: "Web API (ASP.NET Core)", value: "webapi" },
+                    { text: "MVC (ASP.NET Core)", value: "mvc" },
+                    { text: "Aplicação Web (Razor Pages)", value: "webapp" },
+                    { text: "Blazor", value: "blazor" },
+                    { text: "gRPC", value: "grpc" },
+                    { text: "Console", value: "console" },
+                    { text: "Biblioteca", value: "classlib" },
+                    { text: "Worker Service", value: "worker" }
+                ]
+                textRole: "text"
+            }
+            Label { text: "Framework de destino"; color: "#aebbd0" }
+            ComboBox {
+                id: targetFramework
+                Layout.fillWidth: true
+                model: [" .NET 11 (net11.0)", ".NET 10 (net10.0)"]
+                currentIndex: 0
+            }
+            TextField { id: projectName; Layout.fillWidth: true; text: "NovaApi"; placeholderText: "Nome do projeto" }
+            CheckBox { id: useControllers; text: "Usar controllers na Web API"; checked: true }
+            Label {
+                text: "A criação usa o SDK instalado e gera o TargetFramework selecionado."
+                color: "#8e9caf"; wrapMode: Text.WordWrap; Layout.fillWidth: true
+            }
         }
         onAccepted: {
-            const template = templateName.text.trim()
+            const template = templateName.currentValue
             const name = projectName.text.trim()
-            if (/^[A-Za-z0-9_.-]+$/.test(template) && /^[A-Za-z0-9_.-]+$/.test(name))
-                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet new " + shellQuote(template) + " --name " + shellQuote(name))
-            else statusText.text = "Template ou nome inválido."
+            const framework = targetFramework.currentIndex === 0 ? "net11.0" : "net10.0"
+            if (/^[A-Za-z0-9_.-]+$/.test(name) && projectPath.length) {
+                let command = "cd " + shellQuote(projectPath) + " && dotnet new " + shellQuote(template)
+                    + " --name " + shellQuote(name) + " --framework " + framework
+                if (template === "webapi" && useControllers.checked)
+                    command += " --use-controllers"
+                commandService.runCommand(command)
+            } else statusText.text = "Nome inválido ou nenhum projeto aberto."
         }
     }
     Dialog {
         id: nugetDialog
-        title: "Adicionar pacote NuGet"
+        title: "Gerenciador NuGet"
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: TextField { id: nugetPackage; width: 400; placeholderText: "Nome do pacote (ex.: Newtonsoft.Json)" }
+        contentItem: ColumnLayout {
+            width: 410
+            Label { text: "Operação"; color: "#aebbd0" }
+            ComboBox {
+                id: nugetAction
+                Layout.fillWidth: true
+                model: [
+                    "Adicionar pacote",
+                    "Remover pacote",
+                    "Pesquisar no NuGet",
+                    "Listar pacotes instalados",
+                    "Ver pacotes desatualizados"
+                ]
+            }
+            TextField {
+                id: nugetPackage
+                Layout.fillWidth: true
+                placeholderText: "ID do pacote ou termo de pesquisa"
+            }
+            TextField {
+                id: nugetVersion
+                Layout.fillWidth: true
+                placeholderText: "Versão (opcional, somente para adicionar)"
+                visible: nugetAction.currentIndex === 0
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#8e9caf"
+                text: "As operações usam o projeto .NET localizado na pasta aberta. Pesquisar requer SDK .NET 10 ou 11."
+            }
+        }
         onAccepted: {
             const pkg = nugetPackage.text.trim()
-            if (/^[A-Za-z0-9_.-]+$/.test(pkg) && projectPath.length)
-                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet add package " + shellQuote(pkg))
-            else statusText.text = "Nome de pacote inválido."
+            const version = nugetVersion.text.trim()
+            let command = ""
+            if (nugetAction.currentIndex === 0 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
+                command = "dotnet add package " + shellQuote(pkg)
+                if (version.length && /^[A-Za-z0-9_.+-]+$/.test(version))
+                    command += " --version " + shellQuote(version)
+            } else if (nugetAction.currentIndex === 1 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
+                command = "dotnet remove package " + shellQuote(pkg)
+            } else if (nugetAction.currentIndex === 2 && pkg.length) {
+                command = "dotnet package search " + shellQuote(pkg) + " --take 20"
+            } else if (nugetAction.currentIndex === 3) {
+                command = "dotnet list package"
+            } else if (nugetAction.currentIndex === 4) {
+                command = "dotnet list package --outdated"
+            }
+            if (command.length && projectPath.length)
+                commandService.runCommand("cd " + shellQuote(projectPath) + " && " + command)
+            else
+                statusText.text = "Informe um pacote válido e verifique a operação selecionada."
             nugetPackage.clear()
+            nugetVersion.clear()
         }
     }
 
