@@ -471,15 +471,15 @@ ApplicationWindow {
             const version = nugetVersion.text.trim()
             let command = ""
             if (nugetAction.currentIndex === 0 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
-                command = "dotnet add package " + shellQuote(pkg)
+                command = "dotnet package add " + shellQuote(pkg)
                 if (version.length && /^[A-Za-z0-9_.+-]+$/.test(version))
                     command += " --version " + shellQuote(version)
             } else if (nugetAction.currentIndex === 1 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
-                command = "dotnet remove package " + shellQuote(pkg)
+                command = "dotnet package remove " + shellQuote(pkg)
             } else if (nugetAction.currentIndex === 2 && pkg.length) {
                 command = "dotnet package search " + shellQuote(pkg) + " --take 20"
             } else if (nugetAction.currentIndex === 3) {
-                command = "dotnet list package"
+                command = "dotnet package list"
             } else if (nugetAction.currentIndex === 4) {
                 command = "dotnet list package --outdated"
             }
