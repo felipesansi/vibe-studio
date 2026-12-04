@@ -417,7 +417,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
             Label { id: statusText; text: projectPath.length ? projectPath : "Pronto"; color: "#a9b8ca"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 10; font.pixelSize: 11 }
-            Label { text: commandService.running ? "Processo em execução" : "Linux · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
+            Label { text: commandService.running ? "Processo em execução" : linuxDistributionLabel + " · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
         }
     }
     Component.onCompleted: {
