@@ -7,9 +7,6 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QUrl>
-#include <QUrlQuery>
-#include <QHostAddress>
-#include <QProcessEnvironment>
 
 AssistantService::AssistantService(QObject *parent) : QObject(parent) {}
 
@@ -106,12 +103,13 @@ void AssistantService::sendMessage(const QString &endpoint,
         const QByteArray body = reply->readAll();
         const auto networkError = reply->error();
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QString networkErrorText = reply->errorString();
         reply->deleteLater();
         setBusy(false);
 
         if (networkError != QNetworkReply::NoError) {
             QString detail = QString::fromUtf8(body).trimmed();
-            if (detail.isEmpty()) detail = reply->errorString();
+            if (detail.isEmpty()) detail = networkErrorText;
             emit errorOccurred(QStringLiteral("Falha na API (HTTP %1): %2").arg(statusCode).arg(detail));
             return;
         }
