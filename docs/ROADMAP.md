@@ -37,7 +37,10 @@ Status labels distinguish code added from functionality validated on a real Linu
 - [x] GitHub Actions Linux build and package workflow configuration.
 - [x] Headless application startup smoke-test mode (runtime CI check still being stabilized).
 - [ ] Green CI compile/package run.
+- [x] Startup detection of Linux Mint, Zorin OS and Ubuntu using `/etc/os-release`.
+- [x] Display detected distribution in the application status bar.
 - [ ] Runtime smoke test on Linux Mint and the target notebook.
+- [ ] Runtime smoke test on Zorin OS and a clean installation.
 - [ ] Verify package dependencies and desktop launcher on a clean install.
 - [ ] Persistent settings, themes, keybindings and accessibility.
 - [ ] App icon, translations, license and release metadata.
