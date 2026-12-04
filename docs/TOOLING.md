@@ -38,5 +38,7 @@ The NuGet dialog runs package operations in the currently opened workspace direc
 - Search: `dotnet package search <term> --take 20` (SDK 10 or newer)
 - List: `dotnet package list`
 - Outdated: `dotnet package list --outdated`
+- Update all: `dotnet package update`
+- Update packages with known vulnerabilities: `dotnet package update --vulnerable` (SDK 10 or newer).
 
 For a workspace containing multiple project files, open the specific project directory before package operations to avoid ambiguous CLI targeting. Review package versions and transitive dependencies before accepting changes.
