@@ -400,12 +400,13 @@ ApplicationWindow {
                     { text: "Worker Service", value: "worker" }
                 ]
                 textRole: "text"
+                valueRole: "value"
             }
             Label { text: "Framework de destino"; color: "#aebbd0" }
             ComboBox {
                 id: targetFramework
                 Layout.fillWidth: true
-                model: [" .NET 11 (net11.0)", ".NET 10 (net10.0)"]
+                model: [".NET 11 (net11.0)", ".NET 10 (net10.0)"]
                 currentIndex: 0
             }
             TextField { id: projectName; Layout.fillWidth: true; text: "NovaApi"; placeholderText: "Nome do projeto" }
