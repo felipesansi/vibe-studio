@@ -62,3 +62,7 @@ The build script also attempts to create a Debian package. The CI workflow build
 ## Independence and licensing
 
 Vibe Studio is an independent implementation. It does not contain proprietary Visual Studio source code, binaries, branding or assets. A license must be selected before a public release.
+
+## Implementation status
+
+See [the complete implementation plan](docs/IMPLEMENTATION_PLAN.md) for delivery milestones, acceptance criteria, AI file-editing safeguards, .NET/NuGet work, language services, debugging, and Linux Mint/Zorin validation. The plan distinguishes existing code from features still requiring implementation and runtime tests.
