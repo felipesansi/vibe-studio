@@ -4,8 +4,9 @@
 
 The workbench invokes locally installed tools through its terminal service:
 - Git: status, diff, stage all and commit.
-- .NET: SDK/workload information, template listing, project creation, build, run and test.
-- NuGet: add a package to the project selected by the dotnet CLI.
+- .NET 10 and .NET 11: SDK/workload information, template listing, project creation with an explicit target framework, build, run and test.
+- ASP.NET Core: create Web API projects (Minimal API or Controllers), MVC, Razor Pages, Blazor and gRPC templates targeting net10.0 or net11.0.
+- NuGet: add packages with optional version, remove packages, search NuGet, list installed packages and inspect outdated packages.
 
 These actions are explicit user-triggered commands. They run with the current user's permissions; they do not run automatically when a folder is opened.
 
@@ -26,3 +27,16 @@ The debugger requires a DAP transport/session manager, launch configuration mode
 ## Security
 
 Never run the IDE as root. Do not automatically execute workspace tasks, build scripts or project hooks on folder open. Any future task runner must show the command and working directory before execution.
+
+## .NET 10 and .NET 11 project workflow
+
+The project wizard lets the user select .NET 10 (net10.0) or .NET 11 (net11.0) and a template. Web API creation supports Controllers; leave the option unchecked for the template's default Minimal API style. The selected SDK must be installed locally and must include the selected target framework. The IDE does not silently install SDKs or change an existing project's TargetFramework.
+
+The NuGet dialog runs package operations in the currently opened workspace directory:
+- Add: `dotnet add package <ID> [--version <version>]`
+- Remove: `dotnet remove package <ID>`
+- Search: `dotnet package search <term> --take 20` (SDK 10 or newer)
+- List: `dotnet list package`
+- Outdated: `dotnet list package --outdated`
+
+For a workspace containing multiple project files, open the specific project directory before package operations to avoid ambiguous CLI targeting. Review package versions and transitive dependencies before accepting changes.
