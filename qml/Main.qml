@@ -96,6 +96,17 @@ ApplicationWindow {
         terminalOutput.text += text
         terminalOutput.cursorPosition = terminalOutput.length
     }
+    function sendAssistantMessage() {
+        const prompt = assistantPrompt.text.trim()
+        if (!prompt.length || assistantService.busy) return
+        chatMessages.append({ role: "user", content: prompt })
+        assistantPrompt.clear()
+        const history = []
+        for (let i = 0; i < chatMessages.count; i++)
+            history.push({ role: chatMessages.get(i).role, content: chatMessages.get(i).content })
+        const context = activeIndex >= 0 ? editor.text : ""
+        assistantService.sendMessage(aiEndpoint.text, aiModel.text, history, context)
+    }
 
     Shortcut { sequence: StandardKey.Save; onActivated: saveCurrentFile() }
     Shortcut { sequence: "Ctrl+Shift+Alt+S"; onActivated: saveAll() }
@@ -136,6 +147,7 @@ ApplicationWindow {
             ToolButton { text: "Renomear"; enabled: selectedPath.length > 0; onClicked: { renameField.text = selectedPath.split("/").pop(); renameDialog.open() } }
             ToolButton { text: "Excluir"; enabled: selectedPath.length > 0; onClicked: deleteDialog.open() }
             Item { Layout.fillWidth: true }
+            ToolButton { text: "Vibe AI"; onClicked: assistantDialog.open() }
             ToolButton { text: "Terminal"; onClicked: terminalVisible = !terminalVisible }
         }
     }
@@ -492,6 +504,97 @@ ApplicationWindow {
             nugetPackage.clear()
             nugetVersion.clear()
         }
+    }
+
+    Dialog {
+        id: assistantDialog
+        title: "Vibe AI — Assistente de programação"
+        modal: false
+        width: 720
+        height: 760
+        standardButtons: Dialog.NoButton
+        contentItem: ColumnLayout {
+            spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Endpoint"; color: "#aebbd0" }
+                TextField {
+                    id: aiEndpoint
+                    Layout.fillWidth: true
+                    text: "http://localhost:11434/v1/chat/completions"
+                    selectByMouse: true
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Modelo"; color: "#aebbd0" }
+                TextField {
+                    id: aiModel
+                    Layout.fillWidth: true
+                    text: "qwen2.5-coder:1.5b"
+                    selectByMouse: true
+                }
+                Button { text: "Limpar conversa"; onClicked: chatMessages.clear() }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#8e9caf"
+                text: "Padrão local: Ollama. O conteúdo do arquivo aberto pode ser enviado como contexto ao modelo."
+            }
+            Rectangle { Layout.fillWidth: true; height: 1; color: "#303744" }
+            ListView {
+                id: chatList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 8
+                model: ListModel { id: chatMessages }
+                delegate: Rectangle {
+                    width: chatList.width
+                    height: messageText.implicitHeight + 18
+                    radius: 6
+                    color: role === "user" ? "#263b53" : "#202a36"
+                    Text {
+                        id: messageText
+                        anchors.fill: parent
+                        anchors.margins: 9
+                        text: (role === "user" ? "Você" : "Vibe AI") + "\n" + content
+                        color: "#e0e8f3"
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                    }
+                }
+                ScrollBar.vertical: ScrollBar {}
+            }
+            TextArea {
+                id: assistantPrompt
+                Layout.fillWidth: true
+                Layout.preferredHeight: 92
+                placeholderText: "Pergunte sobre código, peça uma refatoração ou explique um erro…"
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                background: Rectangle { color: "#202630"; radius: 5 }
+                color: "#e0e8f3"
+                onAccepted: if ((Qt.platform.os === "windows" && (modifierFlags & Qt.ControlModifier)) || (Qt.platform.os !== "windows" && (modifierFlags & Qt.ControlModifier))) sendAssistantMessage()
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    color: assistantService.busy ? "#78c99a" : "#8e9caf"
+                    text: assistantService.busy ? "Consultando o modelo…" : "O assistente não executa alterações sem sua ação."
+                    wrapMode: Text.WordWrap
+                }
+                Button { text: "Cancelar"; enabled: assistantService.busy; onClicked: assistantService.cancel() }
+                Button { text: "Enviar"; enabled: !assistantService.busy && assistantPrompt.text.trim().length > 0; onClicked: sendAssistantMessage() }
+            }
+        }
+    }
+    Connections {
+        target: assistantService
+        function onResponseReceived(text) { chatMessages.append({ role: "assistant", content: text }) }
+        function onErrorOccurred(message) { chatMessages.append({ role: "assistant", content: "Erro: " + message }) }
     }
 
     footer: Rectangle {
