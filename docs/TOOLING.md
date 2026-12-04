@@ -10,7 +10,20 @@ The workbench invokes locally installed tools through its terminal service:
 
 These actions are explicit user-triggered commands. They run with the current user's permissions; they do not run automatically when a folder is opened.
 
-## Vibe AI coding assistant\n\nThe integrated Vibe AI chat uses Qt Network and the OpenAI-compatible Chat Completions format. It sends the conversation history and, when a file is open, the current editor buffer as read-only system context. It does not write files, apply patches or execute shell commands.\n\nDefault local configuration:\n- Endpoint: `http://localhost:11434/v1/chat/completions`\n- Model: `qwen2.5-coder:1.5b`\n- Runtime: Ollama\n\nInstall Ollama and run `ollama pull qwen2.5-coder:1.5b`. Make sure the Ollama service is running before sending a prompt. The endpoint and model are editable in the chat window. For remote providers, use HTTPS and set `VIBE_AI_API_KEY` or `OPENAI_API_KEY` in the environment before launching the IDE. Credentials are read from the process environment and are not persisted by Vibe Studio.\n\nThe current chat is advisory: generated code must be reviewed and copied/applied by the developer.\n\n## Language servers (planned)
+## Vibe AI coding assistant
+
+The integrated Vibe AI chat uses Qt Network and the OpenAI-compatible Chat Completions format. It sends the conversation history and, when a file is open, the current editor buffer as read-only system context. It does not write files, apply patches or execute shell commands.
+
+Default local configuration:
+- Endpoint: `http://localhost:11434/v1/chat/completions`
+- Model: `qwen2.5-coder:1.5b`
+- Runtime: Ollama
+
+Install Ollama and run `ollama pull qwen2.5-coder:1.5b`. Make sure the Ollama service is running before sending a prompt. The endpoint and model are editable in the chat window. For remote providers, use HTTPS and set `VIBE_AI_API_KEY` or `OPENAI_API_KEY` in the environment before launching the IDE. Credentials are read from the process environment and are not persisted by Vibe Studio.
+
+The current chat is advisory: generated code must be reviewed and copied/applied by the developer.
+
+## Language servers (planned)
 
 The next language intelligence layer should use the Language Server Protocol (LSP) over stdio, with one managed process per workspace/language. Candidate servers include:
 - C#: a Roslyn-based language server compatible with the installed .NET SDK.
