@@ -576,7 +576,6 @@ ApplicationWindow {
                 selectByMouse: true
                 background: Rectangle { color: "#202630"; radius: 5 }
                 color: "#e0e8f3"
-                onAccepted: if ((Qt.platform.os === "windows" && (modifierFlags & Qt.ControlModifier)) || (Qt.platform.os !== "windows" && (modifierFlags & Qt.ControlModifier))) sendAssistantMessage()
             }
             RowLayout {
                 Layout.fillWidth: true
