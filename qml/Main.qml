@@ -96,6 +96,17 @@ ApplicationWindow {
         terminalOutput.text += text
         terminalOutput.cursorPosition = terminalOutput.length
     }
+    function sendAssistantMessage() {
+        const prompt = assistantPrompt.text.trim()
+        if (!prompt.length || assistantService.busy) return
+        chatMessages.append({ role: "user", content: prompt })
+        assistantPrompt.clear()
+        const history = []
+        for (let i = 0; i < chatMessages.count; i++)
+            history.push({ role: chatMessages.get(i).role, content: chatMessages.get(i).content })
+        const context = activeIndex >= 0 ? editor.text : ""
+        assistantService.sendMessage(aiEndpoint.text, aiModel.text, history, context)
+    }
 
     Shortcut { sequence: StandardKey.Save; onActivated: saveCurrentFile() }
     Shortcut { sequence: "Ctrl+Shift+Alt+S"; onActivated: saveAll() }
@@ -136,6 +147,7 @@ ApplicationWindow {
             ToolButton { text: "Renomear"; enabled: selectedPath.length > 0; onClicked: { renameField.text = selectedPath.split("/").pop(); renameDialog.open() } }
             ToolButton { text: "Excluir"; enabled: selectedPath.length > 0; onClicked: deleteDialog.open() }
             Item { Layout.fillWidth: true }
+            ToolButton { text: "Vibe AI"; onClicked: assistantDialog.open() }
             ToolButton { text: "Terminal"; onClicked: terminalVisible = !terminalVisible }
         }
     }
@@ -380,36 +392,212 @@ ApplicationWindow {
     }
     Dialog {
         id: templateDialog
-        title: "Criar projeto .NET"
+        title: "Criar projeto .NET 10 / .NET 11"
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: ColumnLayout {
-            width: 380
-            TextField { id: templateName; Layout.fillWidth: true; text: "console"; placeholderText: "Template: console, webapi, mvc, classlib…" }
-            TextField { id: projectName; Layout.fillWidth: true; text: "NovoProjeto"; placeholderText: "Nome do projeto" }
-            Label { text: "Veja os templates disponíveis no botão Templates."; color: "#8e9caf"; wrapMode: Text.WordWrap }
+            width: 410
+            Label { text: "Tipo de projeto"; color: "#aebbd0" }
+            ComboBox {
+                id: templateName
+                Layout.fillWidth: true
+                model: [
+                    { text: "Web API (ASP.NET Core)", value: "webapi" },
+                    { text: "MVC (ASP.NET Core)", value: "mvc" },
+                    { text: "Aplicação Web (Razor Pages)", value: "webapp" },
+                    { text: "Blazor", value: "blazor" },
+                    { text: "gRPC", value: "grpc" },
+                    { text: "Console", value: "console" },
+                    { text: "Biblioteca", value: "classlib" },
+                    { text: "Worker Service", value: "worker" }
+                ]
+                textRole: "text"
+                valueRole: "value"
+            }
+            Label { text: "Framework de destino"; color: "#aebbd0" }
+            ComboBox {
+                id: targetFramework
+                Layout.fillWidth: true
+                model: [".NET 11 (net11.0)", ".NET 10 (net10.0)"]
+                currentIndex: 0
+            }
+            TextField { id: projectName; Layout.fillWidth: true; text: "NovaApi"; placeholderText: "Nome do projeto" }
+            CheckBox { id: useControllers; text: "Usar controllers na Web API"; checked: true }
+            Label {
+                text: "A criação usa o SDK instalado e gera o TargetFramework selecionado."
+                color: "#8e9caf"; wrapMode: Text.WordWrap; Layout.fillWidth: true
+            }
         }
         onAccepted: {
-            const template = templateName.text.trim()
+            const template = templateName.currentValue
             const name = projectName.text.trim()
-            if (/^[A-Za-z0-9_.-]+$/.test(template) && /^[A-Za-z0-9_.-]+$/.test(name))
-                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet new " + shellQuote(template) + " --name " + shellQuote(name))
-            else statusText.text = "Template ou nome inválido."
+            const framework = targetFramework.currentIndex === 0 ? "net11.0" : "net10.0"
+            if (/^[A-Za-z0-9_.-]+$/.test(name) && projectPath.length) {
+                let command = "cd " + shellQuote(projectPath) + " && dotnet new " + shellQuote(template)
+                    + " --name " + shellQuote(name) + " --framework " + framework
+                if (template === "webapi" && useControllers.checked)
+                    command += " --use-controllers"
+                commandService.runCommand(command)
+            } else statusText.text = "Nome inválido ou nenhum projeto aberto."
         }
     }
     Dialog {
         id: nugetDialog
-        title: "Adicionar pacote NuGet"
+        title: "Gerenciador NuGet"
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
-        contentItem: TextField { id: nugetPackage; width: 400; placeholderText: "Nome do pacote (ex.: Newtonsoft.Json)" }
+        contentItem: ColumnLayout {
+            width: 410
+            Label { text: "Operação"; color: "#aebbd0" }
+            ComboBox {
+                id: nugetAction
+                Layout.fillWidth: true
+                model: [
+                    "Adicionar pacote",
+                    "Remover pacote",
+                    "Pesquisar no NuGet",
+                    "Listar pacotes instalados",
+                    "Ver pacotes desatualizados",
+                    "Atualizar todos os pacotes",
+                    "Atualizar pacotes vulneráveis"
+                ]
+            }
+            TextField {
+                id: nugetPackage
+                Layout.fillWidth: true
+                placeholderText: "ID do pacote ou termo de pesquisa"
+            }
+            TextField {
+                id: nugetVersion
+                Layout.fillWidth: true
+                placeholderText: "Versão (opcional, somente para adicionar)"
+                visible: nugetAction.currentIndex === 0
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#8e9caf"
+                text: "As operações usam o projeto .NET localizado na pasta aberta. Pesquisar requer SDK .NET 10 ou 11."
+            }
+        }
         onAccepted: {
             const pkg = nugetPackage.text.trim()
-            if (/^[A-Za-z0-9_.-]+$/.test(pkg) && projectPath.length)
-                commandService.runCommand("cd " + shellQuote(projectPath) + " && dotnet add package " + shellQuote(pkg))
-            else statusText.text = "Nome de pacote inválido."
+            const version = nugetVersion.text.trim()
+            let command = ""
+            if (nugetAction.currentIndex === 0 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
+                command = "dotnet package add " + shellQuote(pkg)
+                if (version.length && /^[A-Za-z0-9_.+-]+$/.test(version))
+                    command += " --version " + shellQuote(version)
+            } else if (nugetAction.currentIndex === 1 && /^[A-Za-z0-9_.-]+$/.test(pkg)) {
+                command = "dotnet package remove " + shellQuote(pkg)
+            } else if (nugetAction.currentIndex === 2 && pkg.length) {
+                command = "dotnet package search " + shellQuote(pkg) + " --take 20"
+            } else if (nugetAction.currentIndex === 3) {
+                command = "dotnet package list"
+            } else if (nugetAction.currentIndex === 4) {
+                command = "dotnet package list --outdated"
+            } else if (nugetAction.currentIndex === 5) {
+                command = "dotnet package update"
+            } else if (nugetAction.currentIndex === 6) {
+                command = "dotnet package update --vulnerable"
+            }
+            if (command.length && projectPath.length)
+                commandService.runCommand("cd " + shellQuote(projectPath) + " && " + command)
+            else
+                statusText.text = "Informe um pacote válido e verifique a operação selecionada."
             nugetPackage.clear()
+            nugetVersion.clear()
         }
+    }
+
+    Dialog {
+        id: assistantDialog
+        title: "Vibe AI — Assistente de programação"
+        modal: false
+        width: 720
+        height: 760
+        standardButtons: Dialog.NoButton
+        contentItem: ColumnLayout {
+            spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Endpoint"; color: "#aebbd0" }
+                TextField {
+                    id: aiEndpoint
+                    Layout.fillWidth: true
+                    text: "http://localhost:11434/v1/chat/completions"
+                    selectByMouse: true
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: "Modelo"; color: "#aebbd0" }
+                TextField {
+                    id: aiModel
+                    Layout.fillWidth: true
+                    text: "qwen2.5-coder:1.5b"
+                    selectByMouse: true
+                }
+                Button { text: "Limpar conversa"; onClicked: chatMessages.clear() }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: "#8e9caf"
+                text: "Padrão local: Ollama. O conteúdo do arquivo aberto pode ser enviado como contexto ao modelo."
+            }
+            Rectangle { Layout.fillWidth: true; height: 1; color: "#303744" }
+            ListView {
+                id: chatList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 8
+                model: ListModel { id: chatMessages }
+                delegate: Rectangle {
+                    width: chatList.width
+                    height: messageText.implicitHeight + 18
+                    radius: 6
+                    color: role === "user" ? "#263b53" : "#202a36"
+                    Text {
+                        id: messageText
+                        anchors.fill: parent
+                        anchors.margins: 9
+                        text: (role === "user" ? "Você" : "Vibe AI") + "\n" + content
+                        color: "#e0e8f3"
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                    }
+                }
+                ScrollBar.vertical: ScrollBar {}
+            }
+            TextArea {
+                id: assistantPrompt
+                Layout.fillWidth: true
+                Layout.preferredHeight: 92
+                placeholderText: "Pergunte sobre código, peça uma refatoração ou explique um erro…"
+                wrapMode: TextEdit.Wrap
+                selectByMouse: true
+                background: Rectangle { color: "#202630"; radius: 5 }
+                color: "#e0e8f3"
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    color: assistantService.busy ? "#78c99a" : "#8e9caf"
+                    text: assistantService.busy ? "Consultando o modelo…" : "O assistente não executa alterações sem sua ação."
+                    wrapMode: Text.WordWrap
+                }
+                Button { text: "Cancelar"; enabled: assistantService.busy; onClicked: assistantService.cancel() }
+                Button { text: "Enviar"; enabled: !assistantService.busy && assistantPrompt.text.trim().length > 0; onClicked: sendAssistantMessage() }
+            }
+        }
+    }
+    Connections {
+        target: assistantService
+        function onResponseReceived(text) { chatMessages.append({ role: "assistant", content: text }) }
+        function onErrorOccurred(message) { chatMessages.append({ role: "assistant", content: "Erro: " + message }) }
     }
 
     footer: Rectangle {
@@ -417,7 +605,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
             Label { id: statusText; text: projectPath.length ? projectPath : "Pronto"; color: "#a9b8ca"; elide: Text.ElideMiddle; Layout.fillWidth: true; leftPadding: 10; font.pixelSize: 11 }
-            Label { text: commandService.running ? "Processo em execução" : "Linux · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
+            Label { text: commandService.running ? "Processo em execução" : linuxDistributionLabel + " · Qt 6 · C++20"; color: commandService.running ? "#78c99a" : "#8090a5"; rightPadding: 10; font.pixelSize: 11 }
         }
     }
     Component.onCompleted: {

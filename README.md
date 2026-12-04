@@ -11,16 +11,29 @@ Independent native Linux IDE/workbench built with Qt 6, C++20 and QML. The curre
 - Basic find in the active document.
 - Integrated terminal with streamed stdout/stderr, cancellation and project working directory.
 - Git status, diff, stage-all and commit actions backed by the installed Git CLI.
-- .NET SDK/workload inspection, template listing, project creation, build, run, test and NuGet package addition.
+- Integrated Vibe AI chat with an OpenAI-compatible endpoint, conversation history and optional read-only context from the active editor. Default configuration targets a local Ollama model.
+- .NET 10/11 SDK and project workflows, ASP.NET Core templates, build/run/test and NuGet package management.
 - CPack Debian packaging configuration and GitHub Actions Linux build workflow.
 
 Opening a workspace only scans file metadata. It does not run project code. Commands are executed only after a user action and run with the current desktop user's permissions. Review terminal commands before execution.
 
+## Vibe AI assistant
+
+Open **Vibe AI** in the top toolbar to chat about code, ask for explanations, debugging help and refactoring suggestions. The assistant can include the active editor buffer as read-only context. It does not modify files or execute commands on its own.
+
+The default local provider is Ollama at `http://localhost:11434/v1/chat/completions`, using `qwen2.5-coder:1.5b`. Install Ollama, download the model with `ollama pull qwen2.5-coder:1.5b`, and ensure the Ollama service is running. The endpoint and model can be changed in the chat panel. Remote OpenAI-compatible providers must use HTTPS; set `VIBE_AI_API_KEY` (or `OPENAI_API_KEY`) in the environment before launching Vibe Studio. API keys are not stored in the project or sent to Git.
+
 ## Important current limitations
 
-This is an actively developed workbench, not yet a full Visual Studio replacement. The editor currently has no syntax highlighting, LSP client or DAP debugger. Git and .NET operations use command-line tools rather than full native interfaces. NuGet package search/update/remove UI, workspace-wide search/replace, settings persistence, crash recovery and clean-install validation remain outstanding. The Linux CI workflow has not yet been confirmed green, and local Linux Mint runtime testing is still required.
+This is an actively developed workbench, not yet a full Visual Studio replacement. The editor currently has no syntax highlighting, LSP client or DAP debugger. Git and .NET operations use command-line tools rather than full native interfaces. Workspace-wide search/replace, settings persistence, crash recovery, full LSP/DAP integration and clean-install validation remain outstanding. Vibe AI currently provides advisory chat; it does not apply code edits automatically. The Linux CI workflow has not yet been confirmed green, and local Linux Mint runtime testing is still required.
 
-## Build on Linux Mint
+## Linux Mint and Zorin OS compatibility
+
+Vibe Studio uses one Qt 6/C++20 codebase for Linux Mint and Zorin OS. At startup it reads `/etc/os-release` and displays the detected distribution in the status bar. The IDE does not depend on Cinnamon or GNOME-specific APIs for its core editor, file explorer, terminal, Git and .NET workflows. Both distributions use APT and can install the same architecture-specific Debian package when the required Qt runtime libraries are available.
+
+The distribution label is identification, not a claim that every desktop configuration has been tested. Validate the package and Qt Quick runtime on each supported release. Commands launched from the integrated terminal run as the logged-in user; do not run the IDE with `sudo`.
+
+## Build on Linux Mint or Zorin OS
 
 Required: CMake 3.21+, C++20 compiler, Qt 6.4+ (Quick, Quick Controls 2 and Widgets), Ninja and dpkg-dev.
 
@@ -49,3 +62,7 @@ The build script also attempts to create a Debian package. The CI workflow build
 ## Independence and licensing
 
 Vibe Studio is an independent implementation. It does not contain proprietary Visual Studio source code, binaries, branding or assets. A license must be selected before a public release.
+
+## Implementation status
+
+See [the complete implementation plan](docs/IMPLEMENTATION_PLAN.md) for delivery milestones, acceptance criteria, AI file-editing safeguards, .NET/NuGet work, language services, debugging, and Linux Mint/Zorin validation. The plan distinguishes existing code from features still requiring implementation and runtime tests.
