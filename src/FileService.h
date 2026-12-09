@@ -28,4 +28,5 @@ private:
     bool m_dotnetCheckDone = false;
     QString m_appUpdateMessage;
     QString m_dotnetUpdateMessage;
+    QString m_githubToken;
 };
