@@ -1,13 +1,14 @@
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QUrl>
 #include "FileService.h"
 
 int main(int argc, char *argv[])
 {
-    QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("Vibe Studio");
-    QGuiApplication::setOrganizationName("Vibe Studio");
+    QApplication app(argc, argv);
+    QApplication::setApplicationName("Vibe Studio");
+    QApplication::setOrganizationName("Vibe Studio");
 
     QQmlApplicationEngine engine;
     FileService fileService;
@@ -20,6 +21,6 @@ int main(int argc, char *argv[])
         []() { QCoreApplication::exit(EXIT_FAILURE); },
         Qt::QueuedConnection);
 
-    engine.loadFromModule("VibeStudio", "Main");
+    engine.load(QUrl(QStringLiteral("qrc:/VibeStudio/qml/Main.qml")));
     return app.exec();
 }
