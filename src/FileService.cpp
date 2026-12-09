@@ -1,6 +1,12 @@
 #include "FileService.h"
 
 #include <QDir>
+#include <QAbstractItemView>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QListWidget>
+#include <QStandardPaths>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -96,131 +102,205 @@ QString FileService::createDotnetProject(const QString &templateName)
 
 QString FileService::cloneRepository()
 {
+    const QString ghPath = QStandardPaths::findExecutable(QStringLiteral("gh"));
+    if (ghPath.isEmpty()) {
+        QMessageBox::information(nullptr, tr("GitHub CLI necessário"),
+            tr("Para navegar pelos repositórios da sua conta sem colar URLs, instale o GitHub CLI (gh).\n\n"
+               "Depois, abra novamente esta opção. A instalação oficial está em https://cli.github.com/."));
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://cli.github.com/")));
+        return tr("Instale o GitHub CLI para usar o navegador de repositórios.");
+    }
+
     QDialog dialog;
-    dialog.setWindowTitle(tr("Clonar repositório Git"));
-    dialog.setMinimumWidth(540);
-
+    dialog.setWindowTitle(tr("Clonar repositório"));
+    dialog.setMinimumSize(680, 560);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *intro = new QLabel(
-        tr("Informe a URL HTTPS ou SSH do repositório. Repositórios públicos podem ser clonados sem credenciais. "
-           "Para repositórios privados, informe usuário e token/senha ou use uma chave SSH já configurada."));
-    intro->setWordWrap(true);
-    layout->addWidget(intro);
 
-    auto *form = new QFormLayout;
-    auto *urlEdit = new QLineEdit;
-    urlEdit->setPlaceholderText("https://github.com/usuario/repositorio.git");
-    form->addRow(tr("URL do repositório:"), urlEdit);
+    auto *heading = new QLabel(tr("Escolha um repositório da sua conta GitHub"));
+    QFont headingFont = heading->font();
+    headingFont.setPointSize(14);
+    headingFont.setBold(true);
+    heading->setFont(headingFont);
+    layout->addWidget(heading);
 
+    auto *description = new QLabel(
+        tr("Pesquise seus repositórios públicos e privados. Não é necessário copiar ou colar uma URL."));
+    description->setWordWrap(true);
+    layout->addWidget(description);
+
+    auto *toolbar = new QHBoxLayout;
+    auto *searchEdit = new QLineEdit;
+    searchEdit->setPlaceholderText(tr("Pesquisar repositórios..."));
+    auto *refreshButton = new QPushButton(tr("Atualizar lista"));
+    auto *loginButton = new QPushButton(tr("Entrar no GitHub"));
+    toolbar->addWidget(searchEdit, 1);
+    toolbar->addWidget(refreshButton);
+    toolbar->addWidget(loginButton);
+    layout->addLayout(toolbar);
+
+    auto *accountLabel = new QLabel;
+    accountLabel->setStyleSheet("color: #777;");
+    layout->addWidget(accountLabel);
+
+    auto *repositoryList = new QListWidget;
+    repositoryList->setSelectionMode(QAbstractItemView::SingleSelection);
+    layout->addWidget(repositoryList, 1);
+
+    auto *destinationRow = new QHBoxLayout;
     auto *destinationEdit = new QLineEdit(QDir::homePath());
-    auto *browseButton = new QPushButton(tr("Selecionar…"));
-    auto *destinationRow = new QWidget;
-    auto *destinationLayout = new QHBoxLayout(destinationRow);
-    destinationLayout->setContentsMargins(0, 0, 0, 0);
-    destinationLayout->addWidget(destinationEdit, 1);
-    destinationLayout->addWidget(browseButton);
-    form->addRow(tr("Pasta de destino:"), destinationRow);
+    auto *browseButton = new QPushButton(tr("Selecionar pasta…"));
+    destinationRow->addWidget(new QLabel(tr("Destino:")));
+    destinationRow->addWidget(destinationEdit, 1);
+    destinationRow->addWidget(browseButton);
+    layout->addLayout(destinationRow);
 
-    auto *authHint = new QLabel(tr("Acesso privado (opcional)"));
-    authHint->setStyleSheet("font-weight: 600; margin-top: 8px;");
-    form->addRow(authHint);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel);
+    auto *cloneButton = buttons->addButton(tr("Clonar repositório"), QDialogButtonBox::AcceptRole);
+    cloneButton->setEnabled(false);
+    layout->addWidget(buttons);
 
-    auto *usernameEdit = new QLineEdit;
-    usernameEdit->setPlaceholderText(tr("Usuário do Git"));
-    form->addRow(tr("Usuário:"), usernameEdit);
+    auto loadRepositories = [&]() {
+        repositoryList->clear();
+        accountLabel->setText(tr("Carregando repositórios da conta GitHub…"));
+        QProcess process;
+        process.start(ghPath, {
+            QStringLiteral("api"),
+            QStringLiteral("/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&per_page=100")
+        });
+        if (!process.waitForStarted(5000) || !process.waitForFinished(30000) ||
+            process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+            const QString error = QString::fromUtf8(process.readAllStandardError()).trimmed();
+            accountLabel->setText(tr("Não foi possível carregar os repositórios."));
+            QMessageBox::warning(&dialog, tr("GitHub"),
+                error.isEmpty()
+                    ? tr("Entre na sua conta GitHub e tente atualizar a lista.")
+                    : error);
+            return;
+        }
 
-    auto *tokenEdit = new QLineEdit;
-    tokenEdit->setEchoMode(QLineEdit::Password);
-    tokenEdit->setPlaceholderText(tr("Token de acesso pessoal ou senha"));
-    form->addRow(tr("Token/senha:"), tokenEdit);
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(process.readAllStandardOutput(), &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isArray()) {
+            accountLabel->setText(tr("Resposta inválida recebida do GitHub."));
+            return;
+        }
 
-    auto *securityNote = new QLabel(
-        tr("O token não será incluído na URL nem salvo pelo Vibe Studio. "
-           "No GitHub, use um Personal Access Token com permissão de leitura do conteúdo (Contents: Read). "
-           "Com SSH, deixe usuário e token vazios e configure sua chave no sistema."));
-    securityNote->setWordWrap(true);
-    securityNote->setStyleSheet("color: #777; font-size: 11px;");
-    form->addRow(securityNote);
-    layout->addLayout(form);
+        const QJsonArray repositories = document.array();
+        for (const QJsonValue &value : repositories) {
+            const QJsonObject repository = value.toObject();
+            const QString fullName = repository.value(QStringLiteral("full_name")).toString();
+            if (fullName.isEmpty()) continue;
+
+            const bool isPrivate = repository.value(QStringLiteral("private")).toBool();
+            const QString visibility = isPrivate ? tr("Privado") : tr("Público");
+            const QString descriptionText = repository.value(QStringLiteral("description")).toString();
+            auto *item = new QListWidgetItem(
+                QStringLiteral("%1   •   %2%3")
+                    .arg(fullName, visibility,
+                         descriptionText.isEmpty() ? QString() : QStringLiteral("\n") + descriptionText),
+                repositoryList);
+            item->setData(Qt::UserRole, fullName);
+            item->setData(Qt::UserRole + 1, isPrivate);
+            item->setToolTip(descriptionText);
+        }
+
+        accountLabel->setText(tr("%1 repositório(s) encontrado(s) • GitHub")
+                                  .arg(repositoryList->count()));
+        cloneButton->setEnabled(repositoryList->count() > 0);
+    };
+
+    connect(searchEdit, &QLineEdit::textChanged, &dialog, [repositoryList](const QString &query) {
+        const QString normalized = query.trimmed();
+        for (int i = 0; i < repositoryList->count(); ++i) {
+            QListWidgetItem *item = repositoryList->item(i);
+            item->setHidden(!item->text().contains(normalized, Qt::CaseInsensitive));
+        }
+    });
+
+    connect(repositoryList, &QListWidget::itemSelectionChanged, &dialog, [repositoryList, cloneButton]() {
+        cloneButton->setEnabled(repositoryList->currentItem() != nullptr);
+    });
+
+    connect(refreshButton, &QPushButton::clicked, &dialog, loadRepositories);
+
+    connect(loginButton, &QPushButton::clicked, &dialog, [&dialog]() {
+        QString terminal = QStandardPaths::findExecutable(QStringLiteral("x-terminal-emulator"));
+        if (!terminal.isEmpty()) {
+            QProcess::startDetached(terminal, {
+                QStringLiteral("-e"), QStringLiteral("gh"), QStringLiteral("auth"),
+                QStringLiteral("login"), QStringLiteral("--web"),
+                QStringLiteral("--git-protocol"), QStringLiteral("https")
+            });
+        } else {
+#ifdef Q_OS_WIN
+            QProcess::startDetached(QStringLiteral("cmd.exe"), {
+                QStringLiteral("/c"), QStringLiteral("start"), QStringLiteral("GitHub Login"),
+                QStringLiteral("powershell"), QStringLiteral("-NoExit"),
+                QStringLiteral("-Command"),
+                QStringLiteral("gh auth login --web --git-protocol https")
+            });
+#elif defined(Q_OS_MACOS)
+            QProcess::startDetached(QStringLiteral("osascript"), {
+                QStringLiteral("-e"),
+                QStringLiteral("tell application \"Terminal\" to do script \"gh auth login --web --git-protocol https\"")
+            });
+#else
+            QMessageBox::warning(&dialog, QObject::tr("Terminal não encontrado"),
+                QObject::tr("Abra um terminal e execute: gh auth login --web --git-protocol https"));
+            return;
+#endif
+        }
+        QMessageBox::information(&dialog, tr("Autenticação GitHub"),
+            tr("Conclua a autenticação na janela do terminal que foi aberta.\n"
+               "Quando terminar, volte aqui e clique em “Atualizar lista”."));
+    });
 
     connect(browseButton, &QPushButton::clicked, &dialog, [&]() {
         const QString folder = QFileDialog::getExistingDirectory(
             &dialog, tr("Escolha a pasta onde o repositório será clonado"),
             destinationEdit->text());
-        if (!folder.isEmpty())
-            destinationEdit->setText(folder);
+        if (!folder.isEmpty()) destinationEdit->setText(folder);
     });
 
-    auto *buttons = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText(tr("Clonar"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(tr("Cancelar"));
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(cloneButton, &QPushButton::clicked, &dialog, [&]() {
+        if (repositoryList->currentItem()) dialog.accept();
+    });
 
+    loadRepositories();
     if (dialog.exec() != QDialog::Accepted)
         return tr("Clonagem cancelada.");
 
-    const QString repositoryUrl = urlEdit->text().trimmed();
+    QListWidgetItem *selected = repositoryList->currentItem();
+    if (!selected)
+        return tr("Selecione um repositório para clonar.");
+
+    const QString repositoryName = selected->data(Qt::UserRole).toString();
     const QString parent = destinationEdit->text().trimmed();
-    const QString username = usernameEdit->text().trimmed();
-    const QString token = tokenEdit->text();
+    if (repositoryName.isEmpty() || parent.isEmpty() || !QDir(parent).exists())
+        return tr("Selecione um repositório e uma pasta de destino válida.");
 
-    const QUrl parsedUrl(repositoryUrl);
-    if (repositoryUrl.isEmpty() || (!parsedUrl.isValid() &&
-        !repositoryUrl.startsWith("git@") && !repositoryUrl.startsWith("ssh://")))
-        return tr("Informe uma URL Git válida.");
-    if (parent.isEmpty() || !QDir(parent).exists())
-        return tr("Selecione uma pasta de destino existente.");
-    if (token.isEmpty() != username.isEmpty())
-        return tr("Para autenticação HTTPS, informe usuário e token/senha.");
+    const QString destination = QDir(parent).filePath(repositoryName.section('/', -1));
+    if (QFileInfo::exists(destination))
+        return tr("A pasta de destino já existe: ") + destination;
 
-    QProcess process;
-    process.setWorkingDirectory(parent);
-    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.insert("GIT_TERMINAL_PROMPT", "0");
+    QProcess cloneProcess;
+    cloneProcess.start(ghPath, {
+        QStringLiteral("repo"), QStringLiteral("clone"),
+        repositoryName, destination
+    });
+    if (!cloneProcess.waitForStarted(5000))
+        return tr("Não foi possível iniciar o GitHub CLI.");
+    if (!cloneProcess.waitForFinished(-1))
+        return tr("O processo de clonagem não foi concluído.");
 
-    QTemporaryDir askPassDirectory;
-    if (!token.isEmpty()) {
-        if (!askPassDirectory.isValid())
-            return tr("Não foi possível preparar a autenticação temporária.");
-
-        const QString askPassPath = askPassDirectory.filePath("git-askpass.sh");
-        QFile askPassFile(askPassPath);
-        if (!askPassFile.open(QIODevice::WriteOnly | QIODevice::Text))
-            return tr("Não foi possível preparar a autenticação temporária.");
-
-        const QByteArray script =
-            "#!/bin/sh\n"
-            "case \"$1\" in\n"
-            "  *sername*) printf '%s\\n' \"$VIBE_GIT_USERNAME\" ;;\n"
-            "  *) printf '%s\\n' \"$VIBE_GIT_TOKEN\" ;;\n"
-            "esac\n";
-        askPassFile.write(script);
-        askPassFile.close();
-        askPassFile.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner |
-                                   QFileDevice::ExeOwner);
-        environment.insert("GIT_ASKPASS", askPassPath);
-        environment.insert("VIBE_GIT_USERNAME", username);
-        environment.insert("VIBE_GIT_TOKEN", token);
+    const QString output = QString::fromUtf8(cloneProcess.readAllStandardError()).trimmed();
+    if (cloneProcess.exitStatus() != QProcess::NormalExit || cloneProcess.exitCode() != 0) {
+        return tr("Falha ao clonar %1.\n%2").arg(repositoryName, output);
     }
 
-    process.setProcessEnvironment(environment);
-    process.start(QStringLiteral("git"),
-                  {QStringLiteral("clone"), QStringLiteral("--progress"), repositoryUrl});
-    if (!process.waitForStarted())
-        return tr("Não foi possível iniciar o Git. Instale o Git e tente novamente.");
-    if (!process.waitForFinished(-1))
-        return tr("O processo de clonagem do Git não foi concluído.");
-
-    const QString output = QString::fromUtf8(process.readAllStandardError()).trimmed();
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        return tr("Falha na clonagem. Confira a URL, as permissões do repositório e as credenciais.\n%1")
-            .arg(output);
-    }
-
-    return tr("Repositório clonado com sucesso em: ") + parent;
+    return tr("Repositório %1 clonado com sucesso em: %2").arg(repositoryName, destination);
 }
 
 void FileService::checkForUpdates()
