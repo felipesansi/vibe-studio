@@ -26,7 +26,23 @@ A integração usa a API oficial do GitHub e OAuth Device Flow. Para habilitá-l
 
 A autorização concede o escopo `repo`, necessário para listar e clonar repositórios privados aos quais a conta já tem acesso. O token é mantido apenas na memória durante a execução atual do Vibe Studio; ao reiniciar, será necessário autenticar novamente. O token não é gravado em arquivo de configuração nem incluído na URL remota ou nos argumentos do Git.
 
-## Compilar
+## Instalar no menu do Linux Mint
+
+Para compilar e instalar o executável no perfil do usuário, criando um atalho no menu de aplicativos:
+
+```bash
+bash packaging/install-user.sh
+```
+
+Depois, abra **Menu → Desenvolvimento → Vibe Studio** ou pesquise por “Vibe Studio”. Não será necessário abrir o terminal novamente para iniciar o programa. O executável fica em `~/.local/bin/vibe-studio`.
+
+Para remover o executável e o atalho:
+
+```bash
+bash packaging/uninstall-user.sh
+```
+
+## Compilar manualmente
 
 ```bash
 sudo apt install git cmake g++ qt6-base-dev qt6-declarative-dev qt6-tools-dev
