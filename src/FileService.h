@@ -12,4 +12,6 @@ public:
     Q_INVOKABLE QString openTextFile();
     Q_INVOKABLE bool saveTextFile(const QString &path, const QString &content);
     Q_INVOKABLE QString chooseFolder();
+    Q_INVOKABLE QString createDotnetProject(const QString &templateName);
+    Q_INVOKABLE QString cloneRepository();
 };
