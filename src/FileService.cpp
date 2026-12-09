@@ -164,7 +164,7 @@ QString FileService::cloneRepository()
         accountLabel->setText(tr("Carregando repositórios da conta GitHub…"));
         QProcess process;
         process.start(ghPath, {
-            QStringLiteral("api"),
+            QStringLiteral("api"), QStringLiteral("--paginate"), QStringLiteral("--slurp"),
             QStringLiteral("/user/repos?visibility=all&affiliation=owner,collaborator,organization_member&per_page=100")
         });
         if (!process.waitForStarted(5000) || !process.waitForFinished(30000) ||
@@ -185,7 +185,15 @@ QString FileService::cloneRepository()
             return;
         }
 
-        const QJsonArray repositories = document.array();
+        QJsonArray repositories;
+        for (const QJsonValue &page : document.array()) {
+            if (page.isArray()) {
+                for (const QJsonValue &value : page.toArray())
+                    repositories.append(value);
+            } else if (page.isObject()) {
+                repositories.append(page);
+            }
+        }
         for (const QJsonValue &value : repositories) {
             const QJsonObject repository = value.toObject();
             const QString fullName = repository.value(QStringLiteral("full_name")).toString();
