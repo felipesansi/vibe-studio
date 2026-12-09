@@ -167,11 +167,15 @@ void FileService::checkForUpdates()
             const QJsonArray channels = QJsonDocument::fromJson(body).object()
                                             .value(QStringLiteral("releases-index")).toArray();
             QString latestSdk;
+            QVersionNumber latestVersion;
             for (const QJsonValue &value : channels) {
                 const QJsonObject channel = value.toObject();
-                if (channel.value(QStringLiteral("channel-version")).toString().startsWith(QStringLiteral("10."))) {
-                    latestSdk = channel.value(QStringLiteral("latest-sdk")).toString();
-                    break;
+                const QString candidate = channel.value(QStringLiteral("latest-sdk")).toString();
+                const QVersionNumber candidateVersion = QVersionNumber::fromString(candidate);
+                if (!candidateVersion.isNull() &&
+                    (latestVersion.isNull() || QVersionNumber::compare(candidateVersion, latestVersion) > 0)) {
+                    latestVersion = candidateVersion;
+                    latestSdk = candidate;
                 }
             }
 
@@ -181,15 +185,14 @@ void FileService::checkForUpdates()
                 dotnet.exitStatus() == QProcess::NormalExit && dotnet.exitCode() == 0) {
                 const QString installed = QString::fromUtf8(dotnet.readAllStandardOutput()).trimmed();
                 const QVersionNumber installedVersion = QVersionNumber::fromString(installed);
-                const QVersionNumber latestVersion = QVersionNumber::fromString(latestSdk);
                 if (!latestVersion.isNull() && !installedVersion.isNull() &&
                     QVersionNumber::compare(latestVersion, installedVersion) > 0) {
-                    m_dotnetUpdateMessage = tr(".NET SDK: há uma atualização disponível (instalado: %1; mais recente no canal .NET 10: %2). Atualize pelo gerenciador de pacotes ou instalador oficial.")
+                    m_dotnetUpdateMessage = tr(".NET SDK: há uma versão mais recente disponível (instalado: %1; versão mais recente encontrada: %2). Consulte o site oficial ou o gerenciador de pacotes para atualizar.")
                                                 .arg(installed, latestSdk);
                 } else if (!latestSdk.isEmpty()) {
-                    m_dotnetUpdateMessage = tr(".NET SDK: versão instalada %1; canal .NET 10 mais recente: %2.").arg(installed, latestSdk);
+                    m_dotnetUpdateMessage = tr(".NET SDK: versão instalada %1; versão mais recente encontrada nos canais oficiais: %2.").arg(installed, latestSdk);
                 } else {
-                    m_dotnetUpdateMessage = tr(".NET SDK: não foi possível localizar os dados do canal .NET 10.");
+                    m_dotnetUpdateMessage = tr(".NET SDK: não foi possível localizar os metadados de versões estáveis.");
                 }
             } else {
                 m_dotnetUpdateMessage = tr(".NET SDK: o comando dotnet não foi encontrado ou não pôde ser executado.");
