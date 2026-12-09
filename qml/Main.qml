@@ -350,9 +350,11 @@ ApplicationWindow {
         standardButtons: Dialog.Ok
         contentItem: Label {
             text: updateResult
+            textFormat: Text.RichText
             color: "#e5e1eb"
             wrapMode: Text.WordWrap
             padding: 16
+            onLinkActivated: function(link) { Qt.openUrlExternally(link) }
         }
     }
 
@@ -360,6 +362,8 @@ ApplicationWindow {
         target: fileService
         function onUpdatesCheckFinished(result) {
             updateResult = result
+            if (result.indexOf("há uma nova versão") >= 0 || result.indexOf("há uma atualização disponível") >= 0)
+                updateDialog.open()
         }
     }
 
@@ -371,6 +375,8 @@ ApplicationWindow {
         MenuItem { text: "ASP.NET Core MVC"; onTriggered: statusMessage = fileService.createDotnetProject("mvc") }
         MenuItem { text: "Biblioteca de classes"; onTriggered: statusMessage = fileService.createDotnetProject("classlib") }
     }
+
+    Component.onCompleted: fileService.checkForUpdates()
 
     footer: Rectangle {
         height: 26
