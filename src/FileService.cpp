@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QInputDialog>
+#include <QLineEdit>
 #include <QProcess>
 #include <QTextStream>
 #include <QUrl>
