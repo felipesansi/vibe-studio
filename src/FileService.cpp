@@ -13,7 +13,6 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QTextStream>
-#include <QTimer>
 #include <QUrl>
 #include <QVersionNumber>
 
@@ -128,6 +127,7 @@ void FileService::checkForUpdates()
         QStringLiteral("https://api.github.com/repos/felipesansi/vibe-studio/releases/latest")));
     appRequest.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/") + AppVersion);
     appRequest.setRawHeader("Accept", "application/vnd.github+json");
+    appRequest.setTransferTimeout(12000);
     QNetworkReply *appReply = m_network->get(appRequest);
     connect(appReply, &QNetworkReply::finished, this, [this, appReply]() {
         const int status = appReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -159,6 +159,7 @@ void FileService::checkForUpdates()
     QNetworkRequest dotnetRequest(QUrl(
         QStringLiteral("https://dotnetcli.blob.core.windows.net/dotnet/release-metadata/releases-index.json")));
     dotnetRequest.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/") + AppVersion);
+    dotnetRequest.setTransferTimeout(12000);
     QNetworkReply *dotnetReply = m_network->get(dotnetRequest);
     connect(dotnetReply, &QNetworkReply::finished, this, [this, dotnetReply]() {
         const QByteArray body = dotnetReply->readAll();
