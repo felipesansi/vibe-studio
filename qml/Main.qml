@@ -230,7 +230,9 @@ ApplicationWindow {
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                     ColumnLayout {
                         id: homeContent
-                        width: parent.width
+                        width: parent.width - 108
+                        anchors.left: parent.left
+                        anchors.top: parent.top
                         anchors.leftMargin: 54
                         anchors.rightMargin: 54
                         anchors.topMargin: 42
