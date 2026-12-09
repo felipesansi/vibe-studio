@@ -39,3 +39,11 @@ install(TARGETS vibe-studio
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+install(FILES assets/vibe-studio.svg
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps
+)
+
+install(FILES packaging/vibe-studio.desktop
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
+)
