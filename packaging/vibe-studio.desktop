@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Vibe Studio
-Comment=Native development environment
+Comment=Ambiente de desenvolvimento para .NET e projetos gerais
 Exec=vibe-studio
+Icon=vibe-studio
 Terminal=false
 Categories=Development;IDE;
 StartupNotify=true
