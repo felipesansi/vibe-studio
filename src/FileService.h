@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QString>
 
+class QNetworkAccessManager;
+
 class FileService final : public QObject
 {
     Q_OBJECT
@@ -14,4 +16,16 @@ public:
     Q_INVOKABLE QString chooseFolder();
     Q_INVOKABLE QString createDotnetProject(const QString &templateName);
     Q_INVOKABLE QString cloneRepository();
+    Q_INVOKABLE void checkForUpdates();
+
+signals:
+    void updatesCheckFinished(const QString &result);
+
+private:
+    void finishUpdateCheck();
+    QNetworkAccessManager *m_network = nullptr;
+    bool m_appCheckDone = false;
+    bool m_dotnetCheckDone = false;
+    QString m_appUpdateMessage;
+    QString m_dotnetUpdateMessage;
 };
