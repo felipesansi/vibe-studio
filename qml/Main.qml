@@ -5,18 +5,23 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
     visible: true
-    width: 1360
-    height: 860
-    minimumWidth: 1000
+    width: 1440
+    height: 900
+    minimumWidth: 980
     minimumHeight: 680
     title: currentFile.length ? "Vibe Studio — " + currentFile : "Vibe Studio"
-    color: "#1b1b1f"
+    color: "#17171c"
 
     property string currentFile: ""
     property string projectDirectory: ""
-    property string statusMessage: "Pronto"
+    property string statusMessage: "Tudo pronto para começar"
     property bool showEditor: false
     property string updateResult: ""
+    property color accent: "#9b7bea"
+    property color panel: "#202027"
+    property color panelRaised: "#262630"
+    property color borderColor: "#383844"
+    property color muted: "#aaa8b5"
 
     function openFile() {
         const result = fileService.openTextFile()
@@ -29,43 +34,90 @@ ApplicationWindow {
         }
     }
 
-    header: ToolBar {
-        height: 48
-        background: Rectangle { color: "#242429"; border.color: "#34343b" }
+    component PrimaryButton: Button {
+        id: control
+        property color buttonColor: "#7656b8"
+        contentItem: Text {
+            text: control.text
+            color: "#ffffff"
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 7
+            color: control.down ? Qt.darker(control.buttonColor, 1.18)
+                                : control.hovered ? Qt.lighter(control.buttonColor, 1.12)
+                                                  : control.buttonColor
+            border.color: Qt.lighter(control.buttonColor, 1.18)
+        }
+    }
+
+    component QuietButton: Button {
+        id: control
+        contentItem: Text {
+            text: control.text
+            color: "#ddd9e8"
+            font.pixelSize: 12
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: 7
+            color: control.down ? "#393342" : control.hovered ? "#302d39" : "#292832"
+            border.color: "#45414f"
+        }
+    }
+
+    header: Rectangle {
+        height: 58
+        color: "#202027"
+        border.color: "#34343e"
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
             spacing: 14
-            Image { source: "qrc:/assets/vibe-studio.svg"; sourceSize.width: 30; sourceSize.height: 30; Layout.preferredWidth: 30; Layout.preferredHeight: 30 }
-            Label {
-                text: "VIBE STUDIO"
-                color: "#f4f0ff"
-                font.pixelSize: 15
-                font.bold: true
+            Image {
+                source: "qrc:/assets/vibe-studio.svg"
+                sourceSize.width: 32
+                sourceSize.height: 32
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
             }
-            Rectangle { width: 1; height: 22; color: "#414149" }
+            ColumnLayout {
+                spacing: 0
+                Label { text: "VIBE STUDIO"; color: "#f5f1ff"; font.pixelSize: 14; font.bold: true }
+                Label { text: "AMBIENTE DE DESENVOLVIMENTO"; color: "#8f8b9b"; font.pixelSize: 9; font.letterSpacing: 1.1 }
+            }
+            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 26; color: "#41404b"; Layout.leftMargin: 8; Layout.rightMargin: 4 }
             ToolButton {
                 text: "Início"
                 onClicked: showEditor = false
+                contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
             }
             ToolButton {
                 text: "Abrir arquivo"
                 onClicked: openFile()
+                contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
             }
             ToolButton {
                 text: "Salvar"
                 enabled: currentFile.length > 0
                 onClicked: {
                     if (fileService.saveTextFile(currentFile, editor.text))
-                        statusMessage = "Arquivo salvo"
+                        statusMessage = "Arquivo salvo com sucesso"
                     else
                         statusMessage = "Não foi possível salvar o arquivo"
                 }
+                contentItem: Text { text: parent.text; color: parent.enabled ? "#ded9e9" : "#686672"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
             }
             Item { Layout.fillWidth: true }
-            Button {
+            QuietButton {
                 text: "Verificar atualizações"
+                Layout.preferredHeight: 34
                 onClicked: {
                     updateResult = "Consultando atualizações do Vibe Studio e do .NET…"
                     updateDialog.open()
@@ -80,46 +132,54 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
-            Layout.preferredWidth: 224
+            Layout.preferredWidth: 246
             Layout.fillHeight: true
-            color: "#202025"
+            color: "#1d1d24"
+            border.color: "#30303a"
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
+                anchors.margins: 16
+                spacing: 7
                 Label {
-                    text: "DESENVOLVIMENTO"
-                    color: "#8f8b99"
+                    text: "AMBIENTE"
+                    color: "#777583"
                     font.pixelSize: 10
                     font.bold: true
+                    font.letterSpacing: 1.4
+                    Layout.leftMargin: 10
+                    Layout.topMargin: 10
                     Layout.bottomMargin: 8
                 }
                 Repeater {
                     model: [
                         { label: "Página inicial", glyph: "⌂", page: "start" },
-                        { label: "Abrir projeto", glyph: "▣", page: "open" },
-                        { label: "Clonar repositório", glyph: "⑂", page: "clone" }
+                        { label: "Abrir projeto ou pasta", glyph: "▣", page: "open" },
+                        { label: "Clonar repositório Git", glyph: "⑂", page: "clone" }
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
-                        height: 40
-                        radius: 5
-                        color: (modelData.page === "start" && !showEditor) ? "#37313f" : "transparent"
+                        height: 42
+                        radius: 7
+                        color: (modelData.page === "start" && !showEditor) ? "#373044" : navMouse.containsMouse ? "#292832" : "transparent"
+                        border.color: (modelData.page === "start" && !showEditor) ? "#59477a" : "transparent"
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 8
                             spacing: 12
-                            Label { text: modelData.glyph; color: "#c5a7ff"; font.pixelSize: 17 }
-                            Label { text: modelData.label; color: "#e5e1eb"; font.pixelSize: 13 }
+                            Label { text: modelData.glyph; color: "#bba1f4"; font.pixelSize: 18; Layout.preferredWidth: 20; horizontalAlignment: Text.AlignHCenter }
+                            Label { text: modelData.label; color: "#e2deea"; font.pixelSize: 12; Layout.fillWidth: true }
                         }
                         MouseArea {
+                            id: navMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             onClicked: {
                                 if (modelData.page === "start") showEditor = false
                                 else if (modelData.page === "open") {
                                     projectDirectory = fileService.chooseFolder()
                                     if (projectDirectory.length) {
-                                        statusMessage = "Pasta do projeto: " + projectDirectory
+                                        statusMessage = "Pasta selecionada: " + projectDirectory
                                         showEditor = true
                                     }
                                 } else {
@@ -129,17 +189,35 @@ ApplicationWindow {
                         }
                     }
                 }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#34343e"; Layout.topMargin: 16; Layout.bottomMargin: 12 }
+                Label {
+                    text: "FERRAMENTAS"
+                    color: "#777583"
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.letterSpacing: 1.4
+                    Layout.leftMargin: 10
+                    Layout.bottomMargin: 8
+                }
+                Label { text: "Desenvolvimento .NET"; color: "#c9c5d2"; font.pixelSize: 12; Layout.leftMargin: 12 }
+                Label { text: "Git e controle de versão"; color: "#c9c5d2"; font.pixelSize: 12; Layout.leftMargin: 12 }
+                Label { text: "Editor de código"; color: "#c9c5d2"; font.pixelSize: 12; Layout.leftMargin: 12 }
                 Item { Layout.fillHeight: true }
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#393840" }
-                Label { text: "VIBE STUDIO"; color: "#77737f"; font.pixelSize: 10; font.bold: true }
-                Label { text: "Versão 0.3.0 • Qt / C++"; color: "#77737f"; font.pixelSize: 10 }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#34343e" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 9
+                    Rectangle { width: 8; height: 8; radius: 4; color: "#77c99b" }
+                    Label { text: "Vibe Studio  •  0.3.0"; color: "#858291"; font.pixelSize: 10 }
+                }
+                Label { text: "Qt 6  /  C++  /  .NET"; color: "#666472"; font.pixelSize: 10; Layout.leftMargin: 17 }
             }
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: "#1b1b1f"
+            color: "#17171c"
 
             StackLayout {
                 anchors.fill: parent
@@ -148,113 +226,139 @@ ApplicationWindow {
                 Flickable {
                     clip: true
                     contentWidth: availableWidth
-                    contentHeight: startContent.implicitHeight + 64
-                    ScrollBar.vertical: ScrollBar {}
+                    contentHeight: homeContent.implicitHeight + 72
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                     ColumnLayout {
-                        id: startContent
+                        id: homeContent
                         width: parent.width
-                        anchors.margins: 44
-                        anchors.leftMargin: 52
-                        anchors.rightMargin: 52
-                        spacing: 24
+                        anchors.leftMargin: 54
+                        anchors.rightMargin: 54
+                        anchors.topMargin: 42
+                        anchors.bottomMargin: 34
+                        spacing: 0
 
-                        Item { Layout.preferredHeight: 4 }
                         Label {
                             text: "BEM-VINDO AO VIBE STUDIO"
-                            color: "#b9a0e8"
-                            font.pixelSize: 11
+                            color: "#b99cf1"
+                            font.pixelSize: 10
                             font.bold: true
+                            font.letterSpacing: 1.8
                         }
                         Label {
-                            text: "O que você deseja fazer?"
-                            color: "#f3f0f7"
+                            text: "No que vamos trabalhar hoje?"
+                            color: "#f3f0f8"
                             font.pixelSize: 30
                             font.weight: Font.DemiBold
+                            Layout.topMargin: 12
                         }
                         Label {
-                            text: "Crie um projeto, abra algo existente ou obtenha código de um repositório Git."
-                            color: "#aaa6b2"
-                            font.pixelSize: 14
+                            text: "Crie uma solução .NET, abra um projeto existente ou clone um repositório para começar."
+                            color: "#aaa7b4"
+                            font.pixelSize: 13
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
+                            Layout.topMargin: 8
+                            Layout.bottomMargin: 28
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 116
+                            radius: 12
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#302742" }
+                                GradientStop { position: 1.0; color: "#24222e" }
+                            }
+                            border.color: "#514166"
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 24
+                                anchors.rightMargin: 22
+                                spacing: 18
+                                Rectangle {
+                                    Layout.preferredWidth: 54
+                                    Layout.preferredHeight: 54
+                                    radius: 12
+                                    color: "#493965"
+                                    Label { anchors.centerIn: parent; text: "＋"; color: "#d8c5ff"; font.pixelSize: 30 }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 5
+                                    Label { text: "Comece um novo projeto"; color: "#f4effa"; font.pixelSize: 16; font.bold: true }
+                                    Label { text: "Escolha um modelo .NET e crie a estrutura inicial da aplicação."; color: "#bbb4c9"; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                }
+                                PrimaryButton {
+                                    text: "Criar projeto"
+                                    Layout.preferredWidth: 132
+                                    Layout.preferredHeight: 38
+                                    onClicked: projectTypeMenu.open()
+                                }
+                            }
+                        }
+
+                        Label {
+                            text: "AÇÕES RÁPIDAS"
+                            color: "#9995a4"
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: 1.5
+                            Layout.topMargin: 30
+                            Layout.bottomMargin: 12
                         }
 
                         GridLayout {
                             Layout.fillWidth: true
-                            columns: width > 850 ? 2 : 1
-                            columnSpacing: 16
-                            rowSpacing: 16
+                            columns: width > 760 ? 2 : 1
+                            columnSpacing: 14
+                            rowSpacing: 14
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 190
-                                radius: 8
-                                color: "#29252f"
-                                border.color: "#59466f"
+                                Layout.preferredHeight: 154
+                                radius: 10
+                                color: "#22222a"
+                                border.color: "#3b3945"
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 20
-                                    spacing: 10
-                                    Label { text: "＋"; color: "#c5a7ff"; font.pixelSize: 28 }
-                                    Label { text: "Criar um novo projeto"; color: "#f4effa"; font.pixelSize: 17; font.bold: true }
-                                    Label {
-                                        text: "Inicie uma aplicação .NET a partir de um modelo de projeto."
-                                        color: "#b8b1c2"; wrapMode: Text.WordWrap
-                                        Layout.fillWidth: true
+                                    anchors.margins: 18
+                                    spacing: 7
+                                    RowLayout {
+                                        Label { text: "⑂"; color: "#a9c8ff"; font.pixelSize: 22 }
+                                        Label { text: "CONTROLE DE VERSÃO"; color: "#8d8a99"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1 }
                                     }
+                                    Label { text: "Clonar repositório"; color: "#f0edf5"; font.pixelSize: 15; font.bold: true }
+                                    Label { text: "Traga código do GitHub, GitLab ou de qualquer servidor Git. Aceita repositórios públicos e privados."; color: "#aaa7b4"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     Item { Layout.fillHeight: true }
-                                    Button {
-                                        text: "Criar projeto"
-                                        onClicked: projectTypeMenu.open()
-                                    }
+                                    QuietButton { text: "Clonar repositório"; Layout.preferredWidth: 150; Layout.preferredHeight: 32; onClicked: statusMessage = fileService.cloneRepository() }
                                 }
                             }
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 190
-                                radius: 8
-                                color: "#25282d"
-                                border.color: "#454950"
+                                Layout.preferredHeight: 154
+                                radius: 10
+                                color: "#22222a"
+                                border.color: "#3b3945"
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 20
-                                    spacing: 10
-                                    Label { text: "⑂"; color: "#9dc8ff"; font.pixelSize: 28 }
-                                    Label { text: "Clonar um repositório"; color: "#f4effa"; font.pixelSize: 17; font.bold: true }
-                                    Label {
-                                        text: "Obtenha um projeto do GitHub ou de outro repositório Git."
-                                        color: "#b8b1c2"; wrapMode: Text.WordWrap
-                                        Layout.fillWidth: true
+                                    anchors.margins: 18
+                                    spacing: 7
+                                    RowLayout {
+                                        Label { text: "▣"; color: "#9ed6ba"; font.pixelSize: 22 }
+                                        Label { text: "PROJETO LOCAL"; color: "#8d8a99"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1 }
                                     }
+                                    Label { text: "Abrir projeto ou pasta"; color: "#f0edf5"; font.pixelSize: 15; font.bold: true }
+                                    Label { text: "Abra uma pasta de solução ou projeto que já esteja no computador."; color: "#aaa7b4"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     Item { Layout.fillHeight: true }
-                                    Button {
-                                        text: "Clonar repositório"
-                                        onClicked: statusMessage = fileService.cloneRepository()
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 150
-                                radius: 8
-                                color: "#25282d"
-                                border.color: "#454950"
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 20
-                                    spacing: 8
-                                    Label { text: "▣"; color: "#a9d5bd"; font.pixelSize: 24 }
-                                    Label { text: "Abrir projeto ou solução"; color: "#f4effa"; font.pixelSize: 16; font.bold: true }
-                                    Label { text: "Selecione uma pasta de projeto existente neste computador."; color: "#b8b1c2"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                                    Item { Layout.fillHeight: true }
-                                    Button {
-                                        text: "Abrir projeto local"
+                                    QuietButton {
+                                        text: "Selecionar pasta"
+                                        Layout.preferredWidth: 140
+                                        Layout.preferredHeight: 32
                                         onClicked: {
                                             projectDirectory = fileService.chooseFolder()
                                             if (projectDirectory.length) {
-                                                statusMessage = "Pasta do projeto: " + projectDirectory
+                                                statusMessage = "Pasta selecionada: " + projectDirectory
                                                 showEditor = true
                                             }
                                         }
@@ -264,47 +368,73 @@ ApplicationWindow {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 150
-                                radius: 8
-                                color: "#25282d"
-                                border.color: "#454950"
+                                Layout.preferredHeight: 154
+                                radius: 10
+                                color: "#22222a"
+                                border.color: "#3b3945"
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 20
-                                    spacing: 8
-                                    Label { text: "▤"; color: "#e6c58d"; font.pixelSize: 24 }
-                                    Label { text: "Abrir arquivo"; color: "#f4effa"; font.pixelSize: 16; font.bold: true }
-                                    Label { text: "Edite rapidamente um arquivo de código ou texto."; color: "#b8b1c2"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    anchors.margins: 18
+                                    spacing: 7
+                                    RowLayout {
+                                        Label { text: "▤"; color: "#e8c58d"; font.pixelSize: 22 }
+                                        Label { text: "EDIÇÃO"; color: "#8d8a99"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1 }
+                                    }
+                                    Label { text: "Abrir arquivo"; color: "#f0edf5"; font.pixelSize: 15; font.bold: true }
+                                    Label { text: "Abra e edite arquivos de código ou texto no editor integrado."; color: "#aaa7b4"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                                     Item { Layout.fillHeight: true }
-                                    Button { text: "Abrir arquivo"; onClicked: openFile() }
+                                    QuietButton { text: "Abrir arquivo"; Layout.preferredWidth: 120; Layout.preferredHeight: 32; onClicked: openFile() }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 154
+                                radius: 10
+                                color: "#22222a"
+                                border.color: "#3b3945"
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 18
+                                    spacing: 7
+                                    RowLayout {
+                                        Label { text: "◇"; color: "#d4b5fa"; font.pixelSize: 22 }
+                                        Label { text: "PLATAFORMA .NET"; color: "#8d8a99"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1 }
+                                    }
+                                    Label { text: "Modelos de projeto"; color: "#f0edf5"; font.pixelSize: 15; font.bold: true }
+                                    Label { text: "Console, ASP.NET Core Web API, MVC e biblioteca de classes."; color: "#aaa7b4"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    Item { Layout.fillHeight: true }
+                                    QuietButton { text: "Ver modelos"; Layout.preferredWidth: 120; Layout.preferredHeight: 32; onClicked: projectTypeMenu.open() }
                                 }
                             }
                         }
 
-                        Label {
-                            text: "PROJETOS RECENTES"
-                            color: "#b9a0e8"
-                            font.pixelSize: 11
-                            font.bold: true
-                            Layout.topMargin: 6
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 30
+                            Label { text: "PROJETOS RECENTES"; color: "#9995a4"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.5 }
+                            Item { Layout.fillWidth: true }
+                            Label { text: "Histórico local"; color: "#696775"; font.pixelSize: 10 }
                         }
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 64
-                            radius: 6
-                            color: "#242429"
-                            border.color: "#393840"
+                            Layout.preferredHeight: 62
+                            Layout.topMargin: 12
+                            radius: 8
+                            color: "#202027"
+                            border.color: "#34343e"
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 14
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
+                                spacing: 12
                                 Label { text: "◷"; color: "#aaa6b2"; font.pixelSize: 20 }
-                                Label {
-                                    text: "Nenhum projeto recente"
-                                    color: "#c5c1cb"
-                                    font.pixelSize: 13
+                                ColumnLayout {
                                     Layout.fillWidth: true
+                                    spacing: 2
+                                    Label { text: "Nenhum projeto recente"; color: "#d5d1dd"; font.pixelSize: 12 }
+                                    Label { text: "Os projetos abertos aparecerão aqui."; color: "#777482"; font.pixelSize: 10 }
                                 }
-                                Label { text: "Os projetos abertos neste computador aparecerão aqui."; color: "#77737f"; font.pixelSize: 11 }
                             }
                         }
                     }
@@ -312,14 +442,19 @@ ApplicationWindow {
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 24
-                    Label { text: currentFile.length ? currentFile : "Área de trabalho do projeto"; color: "#f3f0f7"; font.pixelSize: 20; font.bold: true }
+                    anchors.margins: 26
+                    spacing: 14
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: currentFile.length ? currentFile : projectDirectory; color: "#f3f0f7"; font.pixelSize: 17; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                        QuietButton { text: "Voltar ao início"; onClicked: showEditor = false }
+                    }
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        color: "#151519"
-                        radius: 6
-                        border.color: "#393840"
+                        color: "#141419"
+                        radius: 9
+                        border.color: "#383844"
                         ScrollView {
                             anchors.fill: parent
                             anchors.margins: 8
@@ -329,10 +464,11 @@ ApplicationWindow {
                                 selectionColor: "#59466f"
                                 selectedTextColor: "white"
                                 font.family: "monospace"
-                                font.pixelSize: 14
+                                font.pixelSize: 13
                                 wrapMode: TextEdit.NoWrap
                                 placeholderText: "Abra um arquivo de código para começar a editar…"
                                 background: null
+                                padding: 12
                             }
                         }
                     }
@@ -353,7 +489,7 @@ ApplicationWindow {
             textFormat: Text.RichText
             color: "#e5e1eb"
             wrapMode: Text.WordWrap
-            padding: 16
+            padding: 18
             onLinkActivated: function(link) { Qt.openUrlExternally(link) }
         }
     }
@@ -379,20 +515,23 @@ ApplicationWindow {
     Component.onCompleted: fileService.checkForUpdates()
 
     footer: Rectangle {
-        height: 26
-        color: "#242429"
+        height: 28
+        color: "#202027"
+        border.color: "#34343e"
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            spacing: 8
+            Rectangle { width: 7; height: 7; radius: 4; color: "#79c99c" }
             Label {
                 text: statusMessage
-                color: "#b9b4c2"
+                color: "#aaa6b2"
                 font.pixelSize: 10
                 elide: Text.ElideMiddle
                 Layout.fillWidth: true
             }
-            Label { text: "Pronto"; color: "#a7d7b7"; font.pixelSize: 10 }
+            Label { text: "Linux  •  Qt 6"; color: "#777482"; font.pixelSize: 10 }
         }
     }
 }
