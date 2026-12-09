@@ -162,7 +162,7 @@ QString FileService::cloneRepository()
                           const QString &token = QString()) -> QByteArray {
         QNetworkRequest req(url);
         req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/0.3.0"));
-        req.setRawHeader("Accept", "application/vnd.github+json");
+        req.setRawHeader("Accept", "application/json");
         req.setTransferTimeout(15000);
         if (!token.isEmpty())
             req.setRawHeader("Authorization", QByteArray("Bearer ") + token.toUtf8());
