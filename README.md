@@ -1,36 +1,37 @@
 # Vibe Studio
 
-Vibe Studio is a native Linux development environment focused on a practical, keyboard-friendly workflow for .NET and general-purpose projects.
+Ambiente de desenvolvimento para Linux, com interface em português do Brasil, criado com Qt 6, C++20 e QML.
 
-## Project status
+## Recursos atuais
 
-This repository is the initial foundation. The current implementation is an early Qt 6 / C++20 / QML prototype; features such as language-server integration, debugging, NuGet workflows, and advanced .NET scaffolding are planned and are not yet complete.
+- Tela inicial com criação de projetos .NET, abertura de pastas e clonagem Git.
+- Modelos para Console, ASP.NET Core Web API, ASP.NET Core MVC e biblioteca de classes.
+- Verificação manual de novas versões do Vibe Studio publicadas no GitHub Releases.
+- Consulta dos metadados oficiais do .NET para comparar o SDK 10 instalado com a versão mais recente do canal .NET 10.
+- Identidade visual própria em SVG.
 
-## Direction
+## Requisitos
 
-- Native desktop application for Linux.
-- Qt 6, C++20, and QML.
-- Project explorer and editor workflow.
-- Integrated terminal with explicit user-initiated commands.
-- Planned integrations: Git, .NET SDK, NuGet, LSP, and DAP.
+- CMake 3.21 ou superior
+- Compilador C++20
+- Qt 6.4 ou superior: Quick, Quick Controls, Widgets e Network
+- Git para clonar repositórios
+- .NET SDK 10 para criar projetos .NET
 
-## Build prerequisites
-
-- CMake 3.21 or newer
-- C++20 compiler
-- Qt 6 with Qt Quick and Qt Quick Controls
-
-## Build
+## Compilar
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
+./build/vibe-studio
 ```
 
-## Principles
+## Atualizações
 
-Vibe Studio is an independent project. It may learn from publicly observable IDE workflows, but does not copy proprietary source code, binaries, or assets from other products.
+A verificação do aplicativo consulta a versão mais recente publicada em GitHub Releases. Para que novas versões sejam detectadas, publique os instaladores e notas de versão em Releases.
 
-## License
+A verificação do .NET consulta os metadados oficiais de lançamento da Microsoft. Ela informa se existe um SDK .NET 10 mais recente, mas não instala atualizações automaticamente.
 
-License to be selected before the first public release.
+## Estado do projeto
+
+O Vibe Studio está em desenvolvimento. A tela inicial, operações básicas de criação e clonagem e consulta de atualizações estão em implementação; recursos avançados de editor, depuração, NuGet e integração LSP ainda precisam evoluir.
