@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(VibeStudio VERSION 0.3.0 LANGUAGES CXX)
+project(VibeStudio VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,6 +13,12 @@ qt_add_executable(vibe-studio
     src/main.cpp
     src/FileService.h
     src/FileService.cpp
+    src/CodeHighlighter.h
+    src/CodeHighlighter.cpp
+    src/LspClient.h
+    src/LspClient.cpp
+    src/DebugAdapter.h
+    src/DebugAdapter.cpp
 )
 
 qt_add_qml_module(vibe-studio
