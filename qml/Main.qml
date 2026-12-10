@@ -681,6 +681,7 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                         Label { text: "TERMINAL"; color: "#9995a4"; font.pixelSize: 10; font.bold: true }
                                         Item { Layout.fillWidth: true }
+                                        ToolButton { text: "■"; onClicked: fileService.cancelCommand() }
                                         ToolButton { text: "×"; onClicked: terminalPanel.visible = false }
                                     }
                                     TextArea { id: terminalOutput; Layout.fillWidth: true; Layout.fillHeight: true; readOnly: true; color: "#c9c5d2"; font.family: "monospace"; font.pixelSize: 10; wrapMode: TextEdit.Wrap; background: null }
