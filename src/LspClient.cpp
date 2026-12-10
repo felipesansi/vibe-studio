@@ -81,6 +81,10 @@ void LspClient::startServer(const QString &workspace, const QString &filePath,
     m_process = process;
     process->setWorkingDirectory(workspace);
     connect(process, &QProcess::readyReadStandardOutput, this, &LspClient::handleOutput);
+    connect(process, &QProcess::readyReadStandardError, this, [this, process]() {
+        const QString details = QString::fromUtf8(process->readAllStandardError()).trimmed();
+        if (!details.isEmpty()) emit serverStateChanged(details);
+    });
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             if (m_process == process) m_process = nullptr;
