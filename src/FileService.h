@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE QString openWorkspaceFile(const QString &root, const QString &relativePath);
     Q_INVOKABLE void setSyntax(QObject *textDocument, const QString &fileName);
     Q_INVOKABLE void runCommand(const QString &workingDirectory, const QString &command);
+    Q_INVOKABLE void cancelCommand();
     Q_INVOKABLE void gitStatus(const QString &workingDirectory);
     Q_INVOKABLE void gitDiff(const QString &workingDirectory);
     Q_INVOKABLE void gitStagedDiff(const QString &workingDirectory);
