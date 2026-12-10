@@ -28,6 +28,8 @@ Ambiente de desenvolvimento para Linux, com interface em português do Brasil, c
 
 Servidores de linguagem e o depurador são opcionais e precisam estar disponíveis no `PATH`: `csharp-ls`, `clangd`, `typescript-language-server` (com TypeScript), `pyright-langserver` e `netcoredbg`. O Vibe Studio mostra uma mensagem quando um servidor selecionado não está instalado.
 
+O painel executa cada comando como um processo separado no diretório do projeto e permite cancelar o processo. Ele não é um emulador de terminal interativo; programas que precisam de TTY não são compatíveis.
+
 ## Configuração da integração GitHub
 
 A integração usa a API oficial do GitHub e OAuth Device Flow. Para habilitá-la, registre um OAuth App nas configurações de desenvolvedor da conta GitHub, habilite **Device Flow** e informe o **Client ID** quando o Vibe Studio solicitar. O Client ID é público; não coloque Client Secret no aplicativo desktop.
