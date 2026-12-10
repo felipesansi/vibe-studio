@@ -1,6 +1,8 @@
 #include "FileService.h"
+#include "CodeHighlighter.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QAbstractItemView>
 #include <QFileInfo>
 #include <QMessageBox>
@@ -26,15 +28,19 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QUrlQuery>
 #include <QProcess>
 #include <QTextStream>
 #include <QUrl>
 #include <QVersionNumber>
 #include <QEventLoop>
 #include <QSettings>
+#include <QRegularExpression>
+#include <QQuickTextDocument>
+#include <QTimer>
 
 namespace {
-constexpr auto AppVersion = "0.3.0";
+constexpr auto AppVersion = "0.4.0";
 }
 
 FileService::FileService(QObject *parent)
@@ -53,6 +59,16 @@ QString FileService::openTextFile()
     return path + QChar::Null + stream.readAll();
 }
 
+QString FileService::openAbsoluteTextFile(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.isFile() || info.size() > 20 * 1024 * 1024) return {};
+    QFile file(info.canonicalFilePath());
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
+    QTextStream stream(&file);
+    return info.canonicalFilePath() + QChar::Null + stream.readAll();
+}
+
 bool FileService::saveTextFile(const QString &path, const QString &content)
 {
     if (path.isEmpty()) return false;
@@ -63,9 +79,278 @@ bool FileService::saveTextFile(const QString &path, const QString &content)
     return stream.status() == QTextStream::Ok;
 }
 
+QString FileService::saveTextFileAs(const QString &content)
+{
+    const QString path = QFileDialog::getSaveFileName(nullptr, tr("Salvar arquivo"), QString(),
+        tr("Todos os arquivos (*)"));
+    if (path.isEmpty()) return {};
+    return saveTextFile(path, content) ? path : QString();
+}
+
 QString FileService::chooseFolder()
 {
     return QFileDialog::getExistingDirectory(nullptr, tr("Abrir pasta do projeto"));
+}
+
+QStringList FileService::recentProjects() const
+{
+    QSettings settings;
+    const QStringList saved = settings.value(QStringLiteral("workspace/recentProjects")).toStringList();
+    QStringList existing;
+    for (const QString &path : saved)
+        if (QFileInfo(path).isDir()) existing.push_back(path);
+    return existing;
+}
+
+void FileService::rememberProject(const QString &path)
+{
+    if (!QFileInfo(path).isDir()) return;
+    QStringList recents = recentProjects();
+    recents.removeAll(path);
+    recents.prepend(QFileInfo(path).canonicalFilePath());
+    while (recents.size() > 10) recents.removeLast();
+    QSettings settings;
+    settings.setValue(QStringLiteral("workspace/recentProjects"), recents);
+}
+
+QString FileService::chooseDotnetDebugTarget(const QString &root)
+{
+    return QFileDialog::getOpenFileName(nullptr, tr("Escolher DLL .NET compilada"), root,
+                                        tr("Assembly .NET (*.dll);;Todos os arquivos (*)"));
+}
+
+QStringList FileService::listProjectFiles(const QString &root) const
+{
+    QStringList files;
+    const QDir base(root);
+    if (!base.exists()) return files;
+    const QStringList excluded{QStringLiteral(".git"), QStringLiteral(".vs"),
+        QStringLiteral("bin"), QStringLiteral("obj"), QStringLiteral("node_modules"),
+        QStringLiteral(".venv"), QStringLiteral("build"), QStringLiteral("dist")};
+    QDirIterator iterator(root, QDir::Files | QDir::Readable | QDir::NoDotAndDotDot,
+                          QDirIterator::Subdirectories);
+    while (iterator.hasNext()) {
+        const QString path = iterator.next();
+        const QString relative = base.relativeFilePath(path);
+        bool skip = false;
+        for (const QString &part : relative.split('/')) {
+            if (excluded.contains(part, Qt::CaseInsensitive)) { skip = true; break; }
+        }
+        if (!skip) files.push_back(relative);
+    }
+    files.sort(Qt::CaseInsensitive);
+    return files;
+}
+
+QString FileService::openWorkspaceFile(const QString &root, const QString &relativePath)
+{
+    const QString absolute = QDir(root).absoluteFilePath(relativePath);
+    const QString canonicalRoot = QFileInfo(root).canonicalFilePath();
+    const QString canonicalFile = QFileInfo(absolute).canonicalFilePath();
+    if (canonicalRoot.isEmpty() || canonicalFile.isEmpty() ||
+        !canonicalFile.startsWith(canonicalRoot + QDir::separator())) return {};
+    QFile file(canonicalFile);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
+    QTextStream stream(&file);
+    return canonicalFile + QChar::Null + stream.readAll();
+}
+
+void FileService::setSyntax(QObject *textDocument, const QString &fileName)
+{
+    auto *quickDocument = qobject_cast<QQuickTextDocument *>(textDocument);
+    if (!quickDocument || !quickDocument->textDocument()) return;
+    if (!m_highlighter) m_highlighter = new CodeHighlighter(quickDocument->textDocument());
+    m_highlighter->setDocument(quickDocument->textDocument());
+    m_highlighter->setFileName(fileName);
+}
+
+void FileService::startProcess(const QString &workingDirectory, const QString &program,
+                               const QStringList &arguments)
+{
+    if (m_commandProcess && m_commandProcess->state() != QProcess::NotRunning) {
+        emit commandFinished(tr("Aguarde o comando atual terminar."), -1);
+        return;
+    }
+    if (!QFileInfo(workingDirectory).isDir()) {
+        emit commandFinished(tr("Escolha uma pasta de projeto válida."), -1);
+        return;
+    }
+    auto *process = new QProcess(this);
+    m_commandProcess = process;
+    process->setWorkingDirectory(workingDirectory);
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("GIT_TERMINAL_PROMPT"), QStringLiteral("0"));
+    process->setProcessEnvironment(environment);
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            m_commandProcess = nullptr;
+            emit commandFinished(tr("Não foi possível iniciar o comando: %1").arg(process->errorString()), -1);
+            process->deleteLater();
+        }
+    });
+    connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+            [this, process](int exitCode, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(process->readAllStandardOutput());
+        const QString err = QString::fromUtf8(process->readAllStandardError());
+        const QString result = out + (!out.isEmpty() && !err.isEmpty() ? QStringLiteral("\n") : QString()) + err;
+        if (m_commandProcess == process) m_commandProcess = nullptr;
+        emit commandFinished(result.trimmed(), exitCode);
+        process->deleteLater();
+    });
+    process->start(program, arguments);
+}
+
+void FileService::cancelCommand()
+{
+    if (!m_commandProcess || m_commandProcess->state() == QProcess::NotRunning) return;
+    QProcess *process = m_commandProcess;
+    process->terminate();
+    QTimer::singleShot(2000, process, [process]() {
+        if (process->state() != QProcess::NotRunning) process->kill();
+    });
+}
+
+void FileService::runCommand(const QString &workingDirectory, const QString &command)
+{
+    if (command.trimmed().isEmpty()) {
+        emit commandFinished(tr("Informe um comando."), -1);
+        return;
+    }
+    startProcess(workingDirectory, QStringLiteral("/bin/sh"),
+                 {QStringLiteral("-lc"), command});
+}
+
+void FileService::gitStatus(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"),
+                 {QStringLiteral("status"), QStringLiteral("--short"), QStringLiteral("--branch")});
+}
+
+void FileService::gitDiff(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"), {QStringLiteral("diff"), QStringLiteral("--")});
+}
+
+void FileService::gitStagedDiff(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"),
+                 {QStringLiteral("diff"), QStringLiteral("--cached"), QStringLiteral("--")});
+}
+
+void FileService::gitStageAll(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"), {QStringLiteral("add"), QStringLiteral("-A")});
+}
+
+void FileService::gitCommit(const QString &workingDirectory, const QString &message)
+{
+    if (message.trimmed().isEmpty()) {
+        emit commandFinished(tr("Informe uma mensagem para o commit."), -1);
+        return;
+    }
+    startProcess(workingDirectory, QStringLiteral("git"),
+                 {QStringLiteral("commit"), QStringLiteral("-m"), message});
+}
+
+void FileService::gitCreateBranch(const QString &workingDirectory, const QString &name)
+{
+    const QString branch = name.trimmed();
+    if (branch.isEmpty() || branch.contains(QRegularExpression(QStringLiteral("[^A-Za-z0-9._/-]")))) {
+        emit commandFinished(tr("Nome de branch inválido."), -1);
+        return;
+    }
+    startProcess(workingDirectory, QStringLiteral("git"),
+                 {QStringLiteral("switch"), QStringLiteral("-c"), branch});
+}
+
+void FileService::gitPull(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"),
+                 {QStringLiteral("pull"), QStringLiteral("--ff-only")});
+}
+
+void FileService::gitPush(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("git"), {QStringLiteral("push")});
+}
+
+void FileService::showInstalledDotnetSdks(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"), {QStringLiteral("--list-sdks")});
+}
+
+void FileService::listDotnetTemplates(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"),
+                 {QStringLiteral("new"), QStringLiteral("list")});
+}
+
+void FileService::listNugetPackages(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"),
+                 {QStringLiteral("list"), QStringLiteral("package")});
+}
+
+void FileService::searchNugetPackages(const QString &query)
+{
+    if (query.trimmed().isEmpty()) {
+        emit nugetSearchFinished(QStringLiteral("[]"));
+        return;
+    }
+    QUrl url(QStringLiteral("https://azuresearch-usnc.nuget.org/query"));
+    QUrlQuery queryString;
+    queryString.addQueryItem(QStringLiteral("q"), query.trimmed());
+    queryString.addQueryItem(QStringLiteral("take"), QStringLiteral("20"));
+    queryString.addQueryItem(QStringLiteral("prerelease"), QStringLiteral("false"));
+    url.setQuery(queryString);
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/") + AppVersion);
+    request.setTransferTimeout(15000);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        const QByteArray body = reply->readAll();
+        QJsonArray results;
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonArray items = QJsonDocument::fromJson(body).object().value(QStringLiteral("data")).toArray();
+            for (const QJsonValue &value : items) {
+                const QJsonObject item = value.toObject();
+                results.append(QJsonObject{
+                    {QStringLiteral("id"), item.value(QStringLiteral("id"))},
+                    {QStringLiteral("version"), item.value(QStringLiteral("version"))},
+                    {QStringLiteral("description"), item.value(QStringLiteral("description"))},
+                    {QStringLiteral("downloads"), item.value(QStringLiteral("totalDownloads"))}
+                });
+            }
+        }
+        reply->deleteLater();
+        emit nugetSearchFinished(QString::fromUtf8(QJsonDocument(results).toJson(QJsonDocument::Compact)));
+    });
+}
+
+void FileService::buildDotnetProject(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"), {QStringLiteral("build")});
+}
+
+void FileService::testDotnetProject(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"), {QStringLiteral("test")});
+}
+
+void FileService::runDotnetProject(const QString &workingDirectory)
+{
+    startProcess(workingDirectory, QStringLiteral("dotnet"), {QStringLiteral("run")});
+}
+
+void FileService::addNugetPackage(const QString &workingDirectory, const QString &packageName)
+{
+    const QString name = packageName.trimmed();
+    if (name.isEmpty() || name.contains(QRegularExpression(QStringLiteral("[^A-Za-z0-9._-]")))) {
+        emit commandFinished(tr("Informe um ID de pacote NuGet válido."), -1);
+        return;
+    }
+    startProcess(workingDirectory, QStringLiteral("dotnet"),
+                 {QStringLiteral("add"), QStringLiteral("package"), name});
 }
 
 QString FileService::createDotnetProject(const QString &templateName)
@@ -161,7 +446,7 @@ QString FileService::cloneRepository()
                           const QByteArray &body = QByteArray(),
                           const QString &token = QString()) -> QByteArray {
         QNetworkRequest req(url);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/0.3.0"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VibeStudio/0.4.0"));
         req.setRawHeader("Accept", "application/json");
         req.setTransferTimeout(15000);
         if (!token.isEmpty())

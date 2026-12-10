@@ -10,6 +10,12 @@ Ambiente de desenvolvimento para Linux, com interface em português do Brasil, c
 - Modelos para Console, ASP.NET Core Web API, ASP.NET Core MVC e biblioteca de classes.
 - Verificação manual de novas versões do Vibe Studio publicadas no GitHub Releases.
 - Consulta dos metadados oficiais do .NET para comparar versões do SDK.
+- Explorador recursivo de arquivos com exclusão de pastas geradas comuns.
+- Editor com abas, indicador de alterações não salvas, realce lexical, localizar/substituir, salvar como e atalhos de teclado.
+- Completion, diagnósticos, definição e hover via LSP para C#, C/C++, JavaScript/TypeScript e Python.
+- Depuração .NET via DAP com breakpoints, pilha, variáveis e execução passo a passo quando `netcoredbg` está instalado.
+- Painel de comandos assíncrono e ações para build, teste, execução, pacotes NuGet e operações Git (status, diff, stage, commit, branch, pull e push).
+- Lista persistente de projetos recentes.
 - Identidade visual própria em SVG.
 
 ## Requisitos
@@ -19,6 +25,10 @@ Ambiente de desenvolvimento para Linux, com interface em português do Brasil, c
 - Qt 6.4 ou superior: Quick, Quick Controls, Widgets e Network
 - Git
 - .NET SDK 10 para criar projetos .NET
+
+Servidores de linguagem e o depurador são opcionais e precisam estar disponíveis no `PATH`: `csharp-ls`, `clangd`, `typescript-language-server` (com TypeScript), `pyright-langserver` e `netcoredbg`. O Vibe Studio mostra uma mensagem quando um servidor selecionado não está instalado.
+
+O painel executa cada comando como um processo separado no diretório do projeto e permite cancelar o processo. Ele não é um emulador de terminal interativo; programas que precisam de TTY não são compatíveis.
 
 ## Configuração da integração GitHub
 
@@ -59,4 +69,4 @@ A verificação do .NET consulta os metadados oficiais de lançamento da Microso
 
 ## Estado do projeto
 
-O Vibe Studio está em desenvolvimento. A tela inicial, operações básicas de criação e clonagem e consulta de atualizações estão em implementação; recursos avançados de editor, depuração, NuGet e integração LSP ainda precisam evoluir.
+O Vibe Studio está em desenvolvimento e não é uma implementação completa do Visual Studio. Ainda faltam refatorações avançadas, execução e cobertura de testes em segundo plano, profiling, extensões, colaboração e ferramentas Microsoft/Azure. A depuração .NET requer que o projeto seja compilado e que o usuário selecione o assembly `.dll`. Os comandos do terminal só são executados após ação explícita do usuário.

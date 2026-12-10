@@ -4,6 +4,8 @@
 #include <QUrl>
 #include <QIcon>
 #include "FileService.h"
+#include "LspClient.h"
+#include "DebugAdapter.h"
 
 int main(int argc, char *argv[])
 {
@@ -14,7 +16,11 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     FileService fileService;
+    LspClient lspClient;
+    DebugAdapter debugAdapter;
     engine.rootContext()->setContextProperty("fileService", &fileService);
+    engine.rootContext()->setContextProperty("lspClient", &lspClient);
+    engine.rootContext()->setContextProperty("debugAdapter", &debugAdapter);
 
     QObject::connect(
         &engine,
