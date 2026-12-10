@@ -9,10 +9,20 @@ ApplicationWindow {
     height: 900
     minimumWidth: 980
     minimumHeight: 680
-    title: currentFile.length ? "Vibe Studio — " + currentFile : "Vibe Studio"
+    title: (isDirty ? "● " : "") + (currentFile.length ? "Vibe Studio — " + currentFile : "Vibe Studio")
     color: "#17171c"
 
     property string currentFile: ""
+    property string savedContent: ""
+    property int activeDocumentIndex: -1
+    property bool loadingDocument: false
+    property bool isDirty: activeDocumentIndex >= 0 && editor.text !== savedContent
+    property var completionItems: []
+    property var recentProjectPaths: []
+    property var nugetSearchResults: []
+    property string hoverContents: ""
+
+    ListModel { id: documentsModel }
     property string projectDirectory: ""
     property string statusMessage: "Tudo pronto para começar"
     property bool showEditor: false
@@ -26,12 +36,108 @@ ApplicationWindow {
     function openFile() {
         const result = fileService.openTextFile()
         const splitAt = result.indexOf("\u0000")
-        if (splitAt >= 0) {
-            currentFile = result.slice(0, splitAt)
-            editor.text = result.slice(splitAt + 1)
-            showEditor = true
-            statusMessage = "Arquivo aberto: " + currentFile
+        if (splitAt >= 0) openDocument(result.slice(0, splitAt), result.slice(splitAt + 1))
+    }
+
+    function openDocument(path, contents) {
+        let index = -1
+        for (let i = 0; i < documentsModel.count; ++i)
+            if (documentsModel.get(i).path === path) { index = i; break }
+        if (index < 0) {
+            documentsModel.append({ path: path, content: contents, saved: contents })
+            index = documentsModel.count - 1
         }
+        activateDocument(index)
+    }
+
+    function activateDocument(index) {
+        if (index < 0 || index >= documentsModel.count) return
+        activeDocumentIndex = index
+        currentFile = documentsModel.get(index).path
+        savedContent = documentsModel.get(index).saved
+        loadingDocument = true
+        editor.text = documentsModel.get(index).content
+        loadingDocument = false
+        fileService.setSyntax(editor.textDocument, currentFile)
+        lspClient.openFile(workspaceForCurrentFile(), currentFile, editor.text)
+        documentTabs.currentIndex = index
+        showEditor = true
+        statusMessage = "Arquivo ativo: " + currentFile
+    }
+
+    function closeActiveDocument(discardChanges) {
+        if (activeDocumentIndex < 0) return
+        if (isDirty && !discardChanges) { closeDocumentDialog.open(); return }
+        const removed = activeDocumentIndex
+        documentsModel.remove(removed)
+        if (documentsModel.count) activateDocument(Math.min(removed, documentsModel.count - 1))
+        else {
+            activeDocumentIndex = -1
+            currentFile = ""
+            savedContent = ""
+            loadingDocument = true
+            editor.text = ""
+            loadingDocument = false
+            lspClient.stop()
+        }
+    }
+
+    function saveCurrentFile() {
+        if (!currentFile.length) { saveFileAs(); return }
+        if (fileService.saveTextFile(currentFile, editor.text)) {
+            savedContent = editor.text
+            if (activeDocumentIndex >= 0) documentsModel.setProperty(activeDocumentIndex, "saved", editor.text)
+            statusMessage = "Arquivo salvo com sucesso"
+        } else statusMessage = "Não foi possível salvar o arquivo"
+    }
+
+    function saveFileAs() {
+        const path = fileService.saveTextFileAs(editor.text)
+        if (path.length) {
+            currentFile = path
+            savedContent = editor.text
+            if (activeDocumentIndex >= 0) {
+                documentsModel.setProperty(activeDocumentIndex, "path", path)
+                documentsModel.setProperty(activeDocumentIndex, "saved", editor.text)
+            } else openDocument(path, editor.text)
+            fileService.setSyntax(editor.textDocument, currentFile)
+            lspClient.openFile(workspaceForCurrentFile(), currentFile, editor.text)
+            showEditor = true
+            statusMessage = "Arquivo salvo: " + path
+        }
+    }
+
+    function workspaceForCurrentFile() {
+        if (projectDirectory.length && currentFile.startsWith(projectDirectory + "/")) return projectDirectory
+        const slash = currentFile.lastIndexOf("/")
+        return slash > 0 ? currentFile.substring(0, slash) : projectDirectory
+    }
+
+    function openProject(path) {
+        projectDirectory = path
+        recentProjectPaths = fileService.recentProjects()
+        showEditor = true
+        statusMessage = "Projeto aberto: " + path
+    }
+
+    function findNext() {
+        if (!searchText.text.length) return
+        let at = editor.text.indexOf(searchText.text, editor.cursorPosition)
+        if (at < 0) at = editor.text.indexOf(searchText.text, 0)
+        if (at >= 0) { editor.select(at, at + searchText.text.length); editor.forceActiveFocus() }
+        else statusMessage = "Texto não encontrado"
+    }
+
+    function openDefinition(path, line, character) {
+        const result = fileService.openAbsoluteTextFile(path)
+        const splitAt = result.indexOf("\u0000")
+        if (splitAt < 0) { statusMessage = "A definição está fora de um arquivo de texto acessível"; return }
+        openDocument(result.slice(0, splitAt), result.slice(splitAt + 1))
+        const lines = editor.text.split("\n")
+        let offset = 0
+        for (let i = 0; i < Math.min(line, lines.length); ++i) offset += lines[i].length + 1
+        editor.cursorPosition = Math.min(editor.text.length, offset + character)
+        editor.forceActiveFocus()
     }
 
     component PrimaryButton: Button {
@@ -106,14 +212,11 @@ ApplicationWindow {
             ToolButton {
                 text: "Salvar"
                 enabled: currentFile.length > 0
-                onClicked: {
-                    if (fileService.saveTextFile(currentFile, editor.text))
-                        statusMessage = "Arquivo salvo com sucesso"
-                    else
-                        statusMessage = "Não foi possível salvar o arquivo"
-                }
+                onClicked: saveCurrentFile()
                 contentItem: Text { text: parent.text; color: parent.enabled ? "#ded9e9" : "#686672"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
             }
+            ToolButton { text: "Salvar como"; onClicked: saveFileAs(); contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter } }
+            ToolButton { text: "Localizar"; onClicked: findDialog.open(); contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter } }
             Item { Layout.fillWidth: true }
             QuietButton {
                 text: "Verificar atualizações"
@@ -179,6 +282,8 @@ ApplicationWindow {
                                 else if (modelData.page === "open") {
                                     projectDirectory = fileService.chooseFolder()
                                     if (projectDirectory.length) {
+                                        fileService.rememberProject(projectDirectory)
+                                        recentProjectPaths = fileService.recentProjects()
                                         statusMessage = "Pasta selecionada: " + projectDirectory
                                         showEditor = true
                                     }
@@ -208,7 +313,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 9
                     Rectangle { width: 8; height: 8; radius: 4; color: "#77c99b" }
-                    Label { text: "Vibe Studio  •  0.3.0"; color: "#858291"; font.pixelSize: 10 }
+                    Label { text: "Vibe Studio  •  0.4.0"; color: "#858291"; font.pixelSize: 10 }
                 }
                 Label { text: "Qt 6  /  C++  /  .NET"; color: "#666472"; font.pixelSize: 10; Layout.leftMargin: 17 }
             }
@@ -360,6 +465,8 @@ ApplicationWindow {
                                         onClicked: {
                                             projectDirectory = fileService.chooseFolder()
                                             if (projectDirectory.length) {
+                                                fileService.rememberProject(projectDirectory)
+                                                recentProjectPaths = fileService.recentProjects()
                                                 statusMessage = "Pasta selecionada: " + projectDirectory
                                                 showEditor = true
                                             }
@@ -420,22 +527,27 @@ ApplicationWindow {
                         }
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 62
+                            Layout.preferredHeight: recentProjectPaths.length ? 210 : 62
                             Layout.topMargin: 12
                             radius: 8
                             color: "#202027"
                             border.color: "#34343e"
-                            RowLayout {
+                            ColumnLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 16
-                                spacing: 12
-                                Label { text: "◷"; color: "#aaa6b2"; font.pixelSize: 20 }
-                                ColumnLayout {
+                                anchors.margins: 10
+                                Label { visible: recentProjectPaths.length === 0; text: "Nenhum projeto recente. Os projetos abertos aparecerão aqui."; color: "#777482"; font.pixelSize: 10; Layout.leftMargin: 8; Layout.alignment: Qt.AlignVCenter }
+                                ListView {
+                                    visible: recentProjectPaths.length > 0
                                     Layout.fillWidth: true
-                                    spacing: 2
-                                    Label { text: "Nenhum projeto recente"; color: "#d5d1dd"; font.pixelSize: 12 }
-                                    Label { text: "Os projetos abertos aparecerão aqui."; color: "#777482"; font.pixelSize: 10 }
+                                    Layout.fillHeight: true
+                                    clip: true
+                                    model: recentProjectPaths
+                                    delegate: ItemDelegate {
+                                        width: ListView.view.width
+                                        height: 36
+                                        contentItem: Text { text: modelData; color: "#d5d1dd"; font.pixelSize: 11; elide: Text.ElideMiddle; verticalAlignment: Text.AlignVCenter }
+                                        onClicked: openProject(modelData)
+                                    }
                                 }
                             }
                         }
@@ -449,31 +561,304 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: currentFile.length ? currentFile : projectDirectory; color: "#f3f0f7"; font.pixelSize: 17; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                        QuietButton {
+                            visible: projectDirectory.length > 0
+                            text: "Build"
+                            onClicked: { terminalPanel.visible = true; terminalOutput.text = "Executando dotnet build…"; fileService.buildDotnetProject(projectDirectory) }
+                        }
+                        QuietButton {
+                            visible: projectDirectory.length > 0
+                            text: "Git status"
+                            onClicked: { terminalPanel.visible = true; terminalOutput.text = "Executando git status…"; fileService.gitStatus(projectDirectory) }
+                        }
+                        QuietButton { visible: projectDirectory.length > 0; text: "Diff"; onClicked: { terminalPanel.visible = true; terminalOutput.text = "Executando git diff…"; fileService.gitDiff(projectDirectory) } }
+                        QuietButton { visible: projectDirectory.length > 0; text: "Test"; onClicked: { terminalPanel.visible = true; terminalOutput.text = "Executando dotnet test…"; fileService.testDotnetProject(projectDirectory) } }
+                        QuietButton { visible: projectDirectory.length > 0; text: "Run"; onClicked: { terminalPanel.visible = true; terminalOutput.text = "Executando dotnet run…"; fileService.runDotnetProject(projectDirectory) } }
+                        QuietButton { visible: projectDirectory.length > 0; text: "Debug"; onClicked: { const target = fileService.chooseDotnetDebugTarget(projectDirectory); if (target.length) { terminalPanel.visible = true; debugAdapter.startDotnet(projectDirectory, target) } } }
+                        QuietButton { text: "Stop debug"; onClicked: debugAdapter.stop() }
                         QuietButton { text: "Voltar ao início"; onClicked: showEditor = false }
                     }
-                    Rectangle {
+                    RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        color: "#141419"
-                        radius: 9
-                        border.color: "#383844"
-                        ScrollView {
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            TextArea {
-                                id: editor
-                                color: "#e5e7eb"
-                                selectionColor: "#59466f"
-                                selectedTextColor: "white"
-                                font.family: "monospace"
-                                font.pixelSize: 13
-                                wrapMode: TextEdit.NoWrap
-                                placeholderText: "Abra um arquivo de código para começar a editar…"
-                                background: null
-                                padding: 12
+                        spacing: 12
+                        Rectangle {
+                            visible: projectDirectory.length > 0
+                            Layout.preferredWidth: visible ? 230 : 0
+                            Layout.fillHeight: true
+                            color: "#1d1d24"
+                            radius: 9
+                            border.color: "#383844"
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                Label { text: "EXPLORER"; color: "#9995a4"; font.pixelSize: 10; font.bold: true; Layout.leftMargin: 5 }
+                                ListView {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    clip: true
+                                    model: projectDirectory.length ? fileService.listProjectFiles(projectDirectory) : []
+                                    delegate: ItemDelegate {
+                                        width: ListView.view.width
+                                        height: 30
+                                        text: modelData
+                                        contentItem: Text { text: modelData; color: "#d5d1dd"; font.family: "monospace"; font.pixelSize: 10; elide: Text.ElideMiddle; verticalAlignment: Text.AlignVCenter }
+                                        background: Rectangle { color: parent.hovered ? "#302d39" : "transparent"; radius: 4 }
+                                        onClicked: {
+                                            const result = fileService.openWorkspaceFile(projectDirectory, modelData)
+                                            const splitAt = result.indexOf("\u0000")
+                                            if (splitAt >= 0) openDocument(result.slice(0, splitAt), result.slice(splitAt + 1))
+                                        }
+                                    }
+                                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 10
+                            RowLayout {
+                                Layout.fillWidth: true
+                                TabBar {
+                                    id: documentTabs
+                                    Layout.fillWidth: true
+                                    visible: documentsModel.count > 0
+                                    currentIndex: activeDocumentIndex
+                                    onCurrentIndexChanged: if (currentIndex !== activeDocumentIndex) activateDocument(currentIndex)
+                                    Repeater {
+                                        model: documentsModel
+                                        TabButton {
+                                            text: model.path.split("/").pop() + (index === activeDocumentIndex && isDirty ? " •" : "")
+                                            width: Math.max(100, Math.min(220, implicitWidth))
+                                            onClicked: activateDocument(index)
+                                        }
+                                    }
+                                }
+                                ToolButton { visible: documentsModel.count > 0; text: "×"; onClicked: closeActiveDocument(false) }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                color: "#141419"
+                                radius: 9
+                                border.color: "#383844"
+                                ScrollView {
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    TextArea {
+                                        id: editor
+                                        color: "#e5e7eb"
+                                        selectionColor: "#59466f"
+                                        selectedTextColor: "white"
+                                        font.family: "monospace"
+                                        font.pixelSize: 13
+                                        wrapMode: TextEdit.NoWrap
+                                        placeholderText: "Abra um arquivo de código para começar a editar…"
+                                        background: null
+                                        padding: 12
+                                            onTextChanged: {
+                                                if (!loadingDocument && activeDocumentIndex >= 0) {
+                                                    documentsModel.setProperty(activeDocumentIndex, "content", text)
+                                                    lspClient.updateDocument(text)
+                                                }
+                                            }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                id: terminalPanel
+                                visible: false
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 250
+                                color: "#141419"
+                                radius: 9
+                                border.color: "#383844"
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label { text: "TERMINAL"; color: "#9995a4"; font.pixelSize: 10; font.bold: true }
+                                        Item { Layout.fillWidth: true }
+                                        ToolButton { text: "×"; onClicked: terminalPanel.visible = false }
+                                    }
+                                    TextArea { id: terminalOutput; Layout.fillWidth: true; Layout.fillHeight: true; readOnly: true; color: "#c9c5d2"; font.family: "monospace"; font.pixelSize: 10; wrapMode: TextEdit.Wrap; background: null }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        TextField { id: terminalInput; Layout.fillWidth: true; placeholderText: "Comando (executado ao pressionar Enter)"; onAccepted: { terminalOutput.text = "Executando…"; fileService.runCommand(projectDirectory, text); text = "" } }
+                                        QuietButton { text: "Executar"; onClicked: { terminalOutput.text = "Executando…"; fileService.runCommand(projectDirectory, terminalInput.text); terminalInput.text = "" } }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        TextField { id: commitMessage; Layout.fillWidth: true; placeholderText: "Mensagem do commit" }
+                                        QuietButton { text: "Stage all"; onClicked: { terminalPanel.visible = true; fileService.gitStageAll(projectDirectory) } }
+                                        QuietButton { text: "Commit"; onClicked: { terminalPanel.visible = true; fileService.gitCommit(projectDirectory, commitMessage.text) } }
+                                        TextField { id: branchName; Layout.preferredWidth: 160; placeholderText: "Nova branch" }
+                                        QuietButton { text: "Criar branch"; onClicked: { terminalPanel.visible = true; fileService.gitCreateBranch(projectDirectory, branchName.text) } }
+                                        TextField { id: nugetPackage; Layout.preferredWidth: 150; placeholderText: "ID NuGet" }
+                                        QuietButton { text: "Adicionar pacote"; onClicked: { terminalPanel.visible = true; fileService.addNugetPackage(projectDirectory, nugetPackage.text) } }
+                                        QuietButton { text: "Pesquisar NuGet"; onClicked: { nugetDialog.open(); nugetQuery.forceActiveFocus() } }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        QuietButton { text: "Diff staged"; onClicked: fileService.gitStagedDiff(projectDirectory) }
+                                        QuietButton { text: "Pull (fast-forward)"; onClicked: fileService.gitPull(projectDirectory) }
+                                        QuietButton { text: "Push"; onClicked: fileService.gitPush(projectDirectory) }
+                                        QuietButton { text: "Pacotes instalados"; onClicked: fileService.listNugetPackages(projectDirectory) }
+                                        QuietButton { text: "SDKs .NET"; onClicked: fileService.showInstalledDotnetSdks(projectDirectory) }
+                                        QuietButton { text: "Modelos .NET"; onClicked: fileService.listDotnetTemplates(projectDirectory) }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        TextField { id: breakpointLine; Layout.preferredWidth: 150; placeholderText: "Linha breakpoint"; validator: IntValidator { bottom: 1 } }
+                                        QuietButton { text: "Breakpoint no arquivo atual"; enabled: currentFile.length > 0; onClicked: debugAdapter.setBreakpoint(currentFile, Number(breakpointLine.text)) }
+                                        QuietButton { text: "Continue"; onClicked: debugAdapter.continueExecution() }
+                                        QuietButton { text: "Pause"; onClicked: debugAdapter.pause() }
+                                        QuietButton { text: "Step over"; onClicked: debugAdapter.stepOver() }
+                                        QuietButton { text: "Step in"; onClicked: debugAdapter.stepInto() }
+                                    }
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: closeDocumentDialog
+        title: "Alterações não salvas"
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.NoButton
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label { text: "Salvar alterações em " + currentFile + " antes de fechar?"; color: "#e5e1eb"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                QuietButton { text: "Cancelar"; onClicked: closeDocumentDialog.close() }
+                QuietButton { text: "Descartar"; onClicked: { closeDocumentDialog.close(); closeActiveDocument(true) } }
+                PrimaryButton { text: "Salvar e fechar"; onClicked: { saveCurrentFile(); if (!isDirty) { closeDocumentDialog.close(); closeActiveDocument(true) } } }
+            }
+        }
+    }
+
+    Dialog {
+        id: findDialog
+        title: "Localizar e substituir"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(window.width - 40, 520)
+        standardButtons: Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            TextField { id: searchText; Layout.fillWidth: true; placeholderText: "Texto a localizar"; onAccepted: findNext() }
+            TextField { id: replaceText; Layout.fillWidth: true; placeholderText: "Substituir por" }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                QuietButton { text: "Próximo"; onClicked: findNext() }
+                QuietButton {
+                    text: "Substituir"
+                    onClicked: {
+                        if (!searchText.text.length) return
+                        const start = editor.selectionStart
+                        const end = editor.selectionEnd
+                        if (start >= 0 && editor.selectedText === searchText.text) {
+                            editor.remove(start, end)
+                            editor.insert(start, replaceText.text)
+                        }
+                        findNext()
+                    }
+                }
+                QuietButton {
+                    text: "Substituir tudo"
+                    onClicked: { if (searchText.text.length) editor.text = editor.text.split(searchText.text).join(replaceText.text) }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: hoverDialog
+        title: "Informações do símbolo"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(window.width - 50, 620)
+        height: Math.min(window.height - 70, 420)
+        standardButtons: Dialog.Ok
+        contentItem: TextArea { text: hoverContents; readOnly: true; wrapMode: TextEdit.Wrap; color: "#e5e1eb"; background: null; padding: 12 }
+    }
+
+    Dialog {
+        id: nugetDialog
+        title: "Pesquisar pacotes NuGet"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(window.width - 48, 720)
+        height: Math.min(window.height - 60, 560)
+        standardButtons: Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: nugetQuery; Layout.fillWidth: true; placeholderText: "Nome, ID ou palavra-chave"; onAccepted: fileService.searchNugetPackages(text) }
+                QuietButton { text: "Buscar"; onClicked: fileService.searchNugetPackages(nugetQuery.text) }
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: nugetSearchResults
+                delegate: ItemDelegate {
+                    width: ListView.view.width
+                    height: 72
+                    contentItem: ColumnLayout {
+                        Label { text: modelData.id + "  •  " + modelData.version; color: "#eee9f6"; font.pixelSize: 12; font.bold: true }
+                        Label { text: modelData.description || ""; color: "#aaa6b2"; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { text: "Downloads: " + Number(modelData.downloads || 0).toLocaleString(); color: "#827d8d"; font.pixelSize: 9 }
+                    }
+                    onClicked: {
+                        terminalPanel.visible = true
+                        fileService.addNugetPackage(projectDirectory, modelData.id)
+                        nugetDialog.close()
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: completionPopup
+        width: 430
+        height: Math.min(300, Math.max(80, completionItems.length * 34))
+        x: Math.max(8, (window.width - width) / 2)
+        y: Math.max(70, (window.height - height) / 2)
+        padding: 6
+        background: Rectangle { color: "#24222e"; border.color: "#665189"; radius: 8 }
+        contentItem: ListView {
+            clip: true
+            model: completionItems
+            delegate: ItemDelegate {
+                width: ListView.view.width
+                height: 32
+                contentItem: RowLayout {
+                    Label { text: modelData.label || ""; color: "#ece7f4"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Label { text: modelData.detail || ""; color: "#9f99ad"; font.pixelSize: 10; elide: Text.ElideRight }
+                }
+                background: Rectangle { color: parent.highlighted || parent.hovered ? "#403652" : "transparent"; radius: 4 }
+                onClicked: {
+                    const insertion = modelData.insertText || modelData.label || ""
+                    const before = editor.text.slice(0, editor.cursorPosition)
+                    const match = before.match(/[A-Za-z0-9_$]*$/)
+                    const start = editor.cursorPosition - (match ? match[0].length : 0)
+                    editor.remove(start, editor.cursorPosition)
+                    editor.insert(start, insertion)
+                    completionPopup.close()
+                    editor.forceActiveFocus()
                 }
             }
         }
@@ -498,10 +883,64 @@ ApplicationWindow {
 
     Connections {
         target: fileService
+        function onCommandFinished(result, exitCode) {
+            terminalPanel.visible = true
+            terminalOutput.text = result + "\n[exit " + exitCode + "]"
+            statusMessage = exitCode === 0 ? "Comando concluído" : "Comando finalizado com código " + exitCode
+        }
+        function onNugetSearchFinished(json) {
+            try { nugetSearchResults = JSON.parse(json) }
+            catch (error) { nugetSearchResults = [] }
+        }
         function onUpdatesCheckFinished(result) {
             updateResult = result
             if (result.indexOf("há uma nova versão") >= 0 || result.indexOf("há uma atualização disponível") >= 0)
                 updateDialog.open()
+        }
+    }
+
+    Connections {
+        target: lspClient
+        function onServerStateChanged(message) { statusMessage = message }
+        function onDiagnosticsChanged(json) {
+            try {
+                const diagnostics = JSON.parse(json)
+                statusMessage = diagnostics.length ? diagnostics.length + " diagnostic(s) do servidor de linguagem" : "Nenhum diagnóstico"
+                if (diagnostics.length) {
+                    terminalPanel.visible = true
+                    terminalOutput.text = diagnostics.map(function(d) { return "Linha " + (d.range.start.line + 1) + ": " + d.message }).join("\n")
+                }
+            } catch (error) { statusMessage = "Resposta inválida do servidor de linguagem" }
+        }
+        function onCompletionReady(json) {
+            try { completionItems = JSON.parse(json); if (completionItems.length) completionPopup.open() }
+            catch (error) { completionItems = [] }
+        }
+        function onDefinitionReady(path, line, character) { openDefinition(path, line, character) }
+        function onHoverReady(contents) { hoverContents = contents; if (contents.length) hoverDialog.open() }
+    }
+
+    Connections {
+        target: debugAdapter
+        function onStateChanged(state) { statusMessage = state }
+        function onOutputReceived(output) { terminalPanel.visible = true; terminalOutput.text += output }
+        function onStackTraceReceived(json) {
+            try {
+                const frames = JSON.parse(json)
+                terminalPanel.visible = true
+                terminalOutput.text = frames.map(function(f) { return f.name + " — " + (f.source ? f.source.path : "") + ":" + f.line }).join("\n")
+            } catch (error) { terminalOutput.text = "Não foi possível interpretar a pilha de chamadas." }
+        }
+        function onVariablesReceived(json) {
+            try {
+                const scopes = JSON.parse(json)
+                const lines = []
+                for (const scope of scopes) {
+                    lines.push("\n" + scope.scope)
+                    for (const value of scope.variables) lines.push("  " + value.name + ": " + value.value + (value.type ? "  (" + value.type + ")" : ""))
+                }
+                if (lines.length) terminalOutput.text += "\n" + lines.join("\n")
+            } catch (error) { statusMessage = "Não foi possível ler variáveis do depurador" }
         }
     }
 
@@ -514,7 +953,16 @@ ApplicationWindow {
         MenuItem { text: "Biblioteca de classes"; onTriggered: statusMessage = fileService.createDotnetProject("classlib") }
     }
 
-    Component.onCompleted: fileService.checkForUpdates()
+    Shortcut { sequence: "Ctrl+S"; onActivated: saveCurrentFile() }
+    Shortcut { sequence: "Ctrl+Shift+S"; onActivated: saveFileAs() }
+    Shortcut { sequence: "Ctrl+O"; onActivated: openFile() }
+    Shortcut { sequence: "Ctrl+W"; onActivated: closeActiveDocument(false) }
+    Shortcut { sequence: "Ctrl+F"; onActivated: { findDialog.open(); searchText.forceActiveFocus() } }
+    Shortcut { sequence: "Ctrl+Space"; onActivated: lspClient.requestCompletion(editor.cursorPosition, editor.text) }
+    Shortcut { sequence: "F12"; onActivated: lspClient.requestDefinition(editor.cursorPosition, editor.text) }
+    Shortcut { sequence: "Alt+F12"; onActivated: lspClient.requestHover(editor.cursorPosition, editor.text) }
+
+    Component.onCompleted: { recentProjectPaths = fileService.recentProjects(); fileService.checkForUpdates() }
 
     footer: Rectangle {
         height: 28
