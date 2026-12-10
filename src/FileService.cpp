@@ -37,6 +37,7 @@
 #include <QSettings>
 #include <QRegularExpression>
 #include <QQuickTextDocument>
+#include <QTimer>
 
 namespace {
 constexpr auto AppVersion = "0.4.0";
@@ -177,6 +178,9 @@ void FileService::startProcess(const QString &workingDirectory, const QString &p
     auto *process = new QProcess(this);
     m_commandProcess = process;
     process->setWorkingDirectory(workingDirectory);
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("GIT_TERMINAL_PROMPT"), QStringLiteral("0"));
+    process->setProcessEnvironment(environment);
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) {
             m_commandProcess = nullptr;
@@ -194,6 +198,16 @@ void FileService::startProcess(const QString &workingDirectory, const QString &p
         process->deleteLater();
     });
     process->start(program, arguments);
+}
+
+void FileService::cancelCommand()
+{
+    if (!m_commandProcess || m_commandProcess->state() == QProcess::NotRunning) return;
+    QProcess *process = m_commandProcess;
+    process->terminate();
+    QTimer::singleShot(2000, process, [process]() {
+        if (process->state() != QProcess::NotRunning) process->kill();
+    });
 }
 
 void FileService::runCommand(const QString &workingDirectory, const QString &command)
