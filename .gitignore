@@ -8,4 +8,4 @@ cmake-build-*/
 *.tmp
 dist/
 debian/*.deb
-\n.build/\n
+.build/
