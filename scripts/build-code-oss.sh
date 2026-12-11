@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+UPSTREAM="https://github.com/microsoft/vscode.git"
+VERSION_FILE="${ROOT}/distribution/code-oss-version"
+OVERLAY="${ROOT}/distribution/product.json"
+WORK_DIR="${ROOT}/.build/code-oss"
+VERSION="$(tr -d '[:space:]' < "${VERSION_FILE}")"
+
+if [[ -z "${VERSION}" ]]; then
+  echo "Versão do Code - OSS não definida em ${VERSION_FILE}." >&2
+  exit 1
+fi
+
+for command in git node pnpm; do
+  if ! command -v "${command}" >/dev/null 2>&1; then
+    echo "Dependência ausente: ${command}" >&2
+    exit 1
+  fi
+done
+
+NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
+if (( NODE_MAJOR < 22 )); then
+  echo "Node.js 22 ou superior é necessário para esta linha do Code - OSS." >&2
+  exit 1
+fi
+
+mkdir -p "${ROOT}/.build"
+if [[ ! -d "${WORK_DIR}/.git" ]]; then
+  git clone --depth 1 --branch "${VERSION}" "${UPSTREAM}" "${WORK_DIR}"
+else
+  CURRENT="$(git -C "${WORK_DIR}" describe --tags --exact-match 2>/dev/null || true)"
+  if [[ "${CURRENT}" != "${VERSION}" ]]; then
+    echo "A pasta ${WORK_DIR} já contém outra versão (${CURRENT:-sem tag})." >&2
+    echo "Remova essa pasta para baixar a versão fixada ${VERSION}." >&2
+    exit 1
+  fi
+fi
+
+export VIBE_STUDIO_ROOT="${ROOT}"
+node <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = process.env.VIBE_STUDIO_ROOT;
+const workDir = path.join(root, '.build', 'code-oss');
+const upstreamPath = path.join(workDir, 'product.json');
+const overlayPath = path.join(root, 'distribution', 'product.json');
+
+const upstream = JSON.parse(fs.readFileSync(upstreamPath, 'utf8'));
+const overlay = JSON.parse(fs.readFileSync(overlayPath, 'utf8'));
+const merged = { ...upstream, ...overlay };
+
+fs.writeFileSync(upstreamPath, JSON.stringify(merged, null, 2) + '\n');
+console.log('Identidade Vibe Studio e galeria Open VSX aplicadas ao product.json.');
+NODE
+
+cd "${WORK_DIR}"
+echo "Instalando dependências do Code - OSS ${VERSION}..."
+pnpm install --frozen-lockfile
+
+echo "Compilando Vibe Studio para Linux x64..."
+pnpm gulp vscode-linux-x64
+
+echo
+echo "Compilação concluída. Verifique os diretórios de saída listados pelo Gulp em ${WORK_DIR}."
+echo "A compilação não instala o aplicativo no sistema."
