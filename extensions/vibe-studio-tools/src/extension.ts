@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import * as path from "node:path";
 import { access } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 
 const execFileAsync = promisify(execFile);
 const output = vscode.window.createOutputChannel("Vibe Studio");
@@ -349,6 +350,111 @@ async function findCsharpTools(): Promise<void> {
   );
 }
 
+
+let welcomePanel: vscode.WebviewPanel | undefined;
+
+function openWelcomePage(): void {
+  if (welcomePanel) {
+    welcomePanel.reveal(vscode.ViewColumn.One);
+    return;
+  }
+
+  welcomePanel = vscode.window.createWebviewPanel(
+    "vibeStudio.home",
+    "Vibe Studio",
+    vscode.ViewColumn.One,
+    { enableScripts: true, retainContextWhenHidden: false }
+  );
+
+  const nonce = randomBytes(16).toString("base64");
+  const html = String.raw`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-NONCE';">
+<title>Vibe Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#17151f;--panel:#211d2b;--panel2:#292338;--line:#3a3249;--text:#f5f2fb;--muted:#aaa1b9;--accent:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#30234b 0%,var(--bg) 48%);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+main{max-width:1050px;margin:0 auto;padding:48px 42px 56px}
+header{display:flex;align-items:center;gap:18px;margin-bottom:44px}
+.logo{width:64px;height:64px;border-radius:18px;box-shadow:0 12px 36px #0006}
+h1{font-size:32px;letter-spacing:-.8px;margin:0 0 6px;font-weight:650}
+.subtitle{color:var(--muted);font-size:14px}
+.section{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:30px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:19px;text-align:left;color:var(--text);min-height:128px;cursor:pointer;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card .icon{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:9px;background:#8b5cf633;color:#c4b5fd;font-size:18px;margin-bottom:13px}
+.card strong{display:block;font-size:14px;margin-bottom:6px}
+.card span:last-child{display:block;color:var(--muted);font-size:12px;line-height:1.45}
+.secondary{display:flex;gap:10px;flex-wrap:wrap}
+.secondary button{border:1px solid var(--line);border-radius:8px;padding:10px 13px;background:#211d2b;color:var(--text);cursor:pointer}
+.secondary button:hover{border-color:var(--accent)}
+footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){main{padding:28px 20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img class="logo" src="vibe-logo" alt="Vibe Studio">
+<div><h1>Vibe Studio</h1><div class="subtitle">Seu ambiente de desenvolvimento. Seus projetos. Seu fluxo de trabalho.</div></div>
+</header>
+<div class="section">Começar</div>
+<div class="grid">
+<button class="card" data-command="vibeStudio.cloneRepository"><span class="icon">⑂</span><strong>Clonar repositório</strong><span>Escolha projetos públicos ou privados diretamente da sua conta GitHub.</span></button>
+<button class="card" data-command="vibeStudio.createDotnetProject"><span class="icon">＋</span><strong>Criar projeto .NET</strong><span>Console, MVC, Web API, Blazor, Worker, biblioteca e testes.</span></button>
+<button class="card" data-command="workbench.action.files.openFolder"><span class="icon">▣</span><strong>Abrir projeto ou pasta</strong><span>Continue trabalhando em um projeto que já está no computador.</span></button>
+<button class="card" data-command="workbench.action.openRecent"><span class="icon">◷</span><strong>Projetos recentes</strong><span>Volte rapidamente aos diretórios e soluções usados recentemente.</span></button>
+<button class="card" data-command="vibeStudio.askAi"><span class="icon">✦</span><strong>Vibe AI</strong><span>Peça explicações, sugestões e ajuda com seu código.</span></button>
+<button class="card" data-command="vibeStudio.findCsharpTools"><span class="icon">C#</span><strong>Ferramentas C# e .NET</strong><span>Instale suporte de linguagem, Solution Explorer, NuGet e depuração.</span></button>
+</div>
+<div class="section">Configuração do ambiente</div>
+<div class="secondary">
+<button data-command="vibeStudio.checkDotnet">Verificar SDKs .NET</button>
+<button data-command="vibeStudio.openDotnetDownloads">Baixar .NET</button>
+<button data-command="vibeStudio.installPortuguesePack">Idioma Português (Brasil)</button>
+<button data-command="vibeStudio.configureAi">Configurar Vibe AI</button>
+<button data-command="workbench.view.extensions">Explorar extensões</button>
+</div>
+<footer><span>Vibe Studio · Distribuição baseada em Code - OSS</span><span>Linux Mint · Zorin OS · Windows</span></footer>
+</main>
+<script nonce="NONCE">
+const vscode = acquireVsCodeApi();
+document.querySelectorAll("[data-command]").forEach((button) => {
+  button.addEventListener("click", () => vscode.postMessage({ command: button.dataset.command }));
+});
+</script>
+</body>
+</html>`;
+
+  welcomePanel.webview.html = html
+    .replaceAll("NONCE", nonce)
+    .replace("vibe-logo", welcomePanel.webview.asWebviewUri(vscode.Uri.joinPath(extensionContext.extensionUri, "media", "vibe-studio.svg")).toString());
+
+  const allowed = new Set([
+    "vibeStudio.cloneRepository",
+    "vibeStudio.createDotnetProject",
+    "workbench.action.files.openFolder",
+    "workbench.action.openRecent",
+    "vibeStudio.askAi",
+    "vibeStudio.findCsharpTools",
+    "vibeStudio.checkDotnet",
+    "vibeStudio.openDotnetDownloads",
+    "vibeStudio.installPortuguesePack",
+    "vibeStudio.configureAi",
+    "workbench.view.extensions"
+  ]);
+  welcomePanel.webview.onDidReceiveMessage(async message => {
+    if (typeof message?.command !== "string" || !allowed.has(message.command)) return;
+    await vscode.commands.executeCommand(message.command);
+  });
+  welcomePanel.onDidDispose(() => { welcomePanel = undefined; });
+}
+
 let extensionContext: vscode.ExtensionContext;
 
 function validateAiEndpoint(value: string): string | undefined {
@@ -512,10 +618,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.configureAi", configureAi),
     vscode.commands.registerCommand("vibeStudio.askAi", askAi),
     vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools),
-    vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack)
+    vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack),
+    vscode.commands.registerCommand("vibeStudio.openWelcomePage", openWelcomePage)
   );
 }
 
 export function deactivate(): void {
+  welcomePanel?.dispose();
   output.dispose();
 }
