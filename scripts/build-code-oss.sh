@@ -19,9 +19,9 @@ for command in git node pnpm; do
   fi
 done
 
-NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
-if (( NODE_MAJOR < 24 )); then
-  echo "Node.js 24.22.3 ou superior é necessário para esta versão do Code - OSS." >&2
+NODE_VERSION="$(node -p 'process.versions.node')"
+if ! node -e 'const [a,b,c] = process.versions.node.split(".").map(Number); process.exit(a > 24 || (a === 24 && (b > 22 || (b === 22 && c >= 3))) ? 0 : 1)'; then
+  echo "Node.js 24.22.3 ou superior é necessário para esta versão do Code - OSS (encontrado: ${NODE_VERSION})." >&2
   exit 1
 fi
 
