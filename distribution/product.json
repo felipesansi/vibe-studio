@@ -1,0 +1,28 @@
+{
+  "nameShort": "Vibe Studio",
+  "nameLong": "Vibe Studio IDE",
+  "applicationName": "vibe-studio",
+  "dataFolderName": ".vibe-studio",
+  "sharedDataFolderName": ".vibe-studio-shared",
+  "win32MutexName": "vibe-studio",
+  "win32DirName": "Vibe Studio",
+  "win32NameVersion": "Vibe Studio",
+  "win32RegValueName": "VibeStudio",
+  "win32AppUserModelId": "VibeStudio",
+  "linuxDesktopName": "vibe-studio",
+  "linuxIconName": "vibe-studio",
+  "urlProtocol": "vibe-studio",
+  "reportIssueUrl": "https://github.com/felipesansi/vibe-studio/issues",
+  "licenseName": "MIT",
+  "licenseUrl": "https://github.com/microsoft/vscode/blob/1.150.0/LICENSE.txt",
+  "serverLicenseUrl": "https://github.com/microsoft/vscode/blob/1.150.0/LICENSE.txt",
+  "extensionsGallery": {
+    "serviceUrl": "https://open-vsx.org/vscode/gallery",
+    "itemUrl": "https://open-vsx.org/vscode/item",
+    "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",
+    "extensionUrlTemplate": "https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest"
+  },
+  "linkProtectionTrustedDomains": [
+    "https://open-vsx.org"
+  ]
+}
