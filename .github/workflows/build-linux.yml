@@ -40,10 +40,15 @@ jobs:
       - name: Build Code - OSS with Vibe Studio branding
         run: bash scripts/build-code-oss.sh
 
+      - name: Build Debian package
+        run: bash packaging/build-deb.sh
+
       - name: Upload Linux x64 application
         uses: actions/upload-artifact@v4
         with:
           name: vibe-studio-linux-x64
-          path: .build/VSCode-linux-x64/
+          path: |
+            .build/VSCode-linux-x64/
+            dist/*.deb
           if-no-files-found: error
           retention-days: 7
