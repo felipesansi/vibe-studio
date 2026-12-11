@@ -67,7 +67,7 @@ echo "Instalando dependências do Code - OSS ${VERSION}..."
 pnpm install --frozen-lockfile
 
 echo "Compilando Vibe Studio para Linux x64..."
-pnpm gulp vscode-linux-x64
+pnpm run gulp vscode-linux-x64
 
 echo
 echo "Compilação concluída. Verifique os diretórios de saída listados pelo Gulp em ${WORK_DIR}."
