@@ -1,10 +1,6 @@
 name: Vibe Studio extension validation
 
 on:
-  push:
-    branches:
-      - main
-      - feat/code-oss-foundation
   pull_request:
     branches:
       - main
