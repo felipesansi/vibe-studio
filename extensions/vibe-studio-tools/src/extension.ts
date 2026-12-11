@@ -372,7 +372,7 @@ function openWelcomePage(): void {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-NONCE';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src CSP_SOURCE; script-src 'nonce-NONCE';">
 <title>Vibe Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#17151f;--panel:#211d2b;--panel2:#292338;--line:#3a3249;--text:#f5f2fb;--muted:#aaa1b9;--accent:#a78bfa}
@@ -433,6 +433,7 @@ document.querySelectorAll("[data-command]").forEach((button) => {
 
   welcomePanel.webview.html = html
     .replaceAll("NONCE", nonce)
+    .replace("CSP_SOURCE", welcomePanel.webview.cspSource)
     .replace("vibe-logo", welcomePanel.webview.asWebviewUri(vscode.Uri.joinPath(extensionContext.extensionUri, "media", "vibe-studio.svg")).toString());
 
   const allowed = new Set([
