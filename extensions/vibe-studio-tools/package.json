@@ -25,14 +25,26 @@
       {
         "command": "vibeStudio.checkDotnet",
         "title": "Vibe Studio: Verificar SDKs .NET instalados"
+      },
+      {
+        "command": "vibeStudio.cloneRepository",
+        "title": "Vibe Studio: Clonar repositório do GitHub"
+      },
+      {
+        "command": "vibeStudio.dotnetTask",
+        "title": "Vibe Studio: Executar tarefa .NET"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
-        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\nAbra uma pasta ou clone um repositório para começar."
+        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\nAbra uma pasta ou escolha uma ação para começar."
       }
-    ]
+    ],
+    "configurationDefaults": {
+      "workbench.startupEditor": "welcomePage",
+      "workbench.colorTheme": "Default Dark Modern"
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",
@@ -42,5 +54,8 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.90.0",
     "typescript": "^5.7.0"
-  }
+  },
+  "extensionDependencies": [
+    "vscode.github-authentication"
+  ]
 }
