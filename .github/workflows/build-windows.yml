@@ -8,6 +8,7 @@ on:
       - 'distribution/**'
       - '.gitignore'
       - 'extensions/**'
+      - 'scripts/**'
       - 'assets/**'
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
