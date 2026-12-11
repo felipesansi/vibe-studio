@@ -8,6 +8,7 @@ on:
       - 'distribution/**'
       - '.gitignore'
       - 'extensions/**'
+      - 'docs/**'
       - 'scripts/**'
       - 'packaging/**'
       - 'assets/**'
@@ -43,6 +44,9 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $root = $env:GITHUB_WORKSPACE
+          $nodeVersion = [version](node -p "process.versions.node")
+          if ($nodeVersion -lt [version]"24.22.3") { throw "Node.js 24.22.3 ou superior é necessário. Encontrado: $nodeVersion" }
+          if ((pnpm --version).Trim() -ne "12.16.0") { throw "Esta compilação exige pnpm 12.16.0." }
           $version = (Get-Content "$root/distribution/code-oss-version" -Raw).Trim()
           $work = "$root/.build/code-oss"
           New-Item -ItemType Directory -Force "$root/.build" | Out-Null
