@@ -79,7 +79,7 @@ async function chooseTargetFramework(): Promise<string | undefined> {
     void vscode.window.showErrorMessage("O SDK .NET não foi encontrado. Instale o .NET 10 ou 11 antes de criar um projeto.");
     return undefined;
   }
-  const majors = [...new Set(sdks.map(line => Number(line.split(".")[0])).filter(n => n >= 9 && n <= 11))].sort((a, b) => b - a);
+  const majors = [...new Set(sdks.map(line => Number(line.split(".")[0])).filter(n => n >= 10 && n <= 11))].sort((a, b) => b - a);
   if (majors.length === 0) {
     void vscode.window.showErrorMessage("É necessário instalar o SDK .NET 10 ou 11 para criar projetos com o Vibe Studio.");
     return undefined;
@@ -326,6 +326,13 @@ async function openDotnetDownloads(): Promise<void> {
 }
 
 
+async function findCsharpTools(): Promise<void> {
+  await vscode.commands.executeCommand(
+    "workbench.extensions.search",
+    "@id:jakubkozera.csharp-dev-tools"
+  );
+}
+
 let extensionContext: vscode.ExtensionContext;
 
 function validateAiEndpoint(value: string): string | undefined {
@@ -487,7 +494,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.dotnetTask", runDotnetTask),
     vscode.commands.registerCommand("vibeStudio.openDotnetDownloads", openDotnetDownloads),
     vscode.commands.registerCommand("vibeStudio.configureAi", configureAi),
-    vscode.commands.registerCommand("vibeStudio.askAi", askAi)
+    vscode.commands.registerCommand("vibeStudio.askAi", askAi),
+    vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools)
   );
 }
 
