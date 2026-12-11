@@ -326,6 +326,25 @@ async function openDotnetDownloads(): Promise<void> {
 }
 
 
+async function installPortuguesePack(): Promise<void> {
+  try {
+    await vscode.commands.executeCommand(
+      "workbench.extensions.installExtension",
+      "MS-CEINTL.vscode-language-pack-pt-BR"
+    );
+    const configure = await vscode.window.showInformationMessage(
+      "Pacote Português (Brasil) instalado. Configure o idioma de exibição para pt-BR e reinicie o Vibe Studio.",
+      "Configurar idioma"
+    );
+    if (configure === "Configurar idioma") {
+      await vscode.commands.executeCommand("workbench.action.configureLocale");
+    }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    void vscode.window.showErrorMessage("Não foi possível instalar o pacote de idioma: " + detail);
+  }
+}
+
 async function findCsharpTools(): Promise<void> {
   await vscode.commands.executeCommand(
     "workbench.extensions.search",
@@ -495,7 +514,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.openDotnetDownloads", openDotnetDownloads),
     vscode.commands.registerCommand("vibeStudio.configureAi", configureAi),
     vscode.commands.registerCommand("vibeStudio.askAi", askAi),
-    vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools)
+    vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools),
+    vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack)
   );
 }
 
