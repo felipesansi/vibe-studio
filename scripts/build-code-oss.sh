@@ -44,6 +44,13 @@ else
   fi
 fi
 
+echo "Compilando a extensão nativa do Vibe Studio..."
+(
+  cd "${ROOT}/extensions/vibe-studio-tools"
+  npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+  npm run compile
+)
+
 export VIBE_STUDIO_ROOT="${ROOT}"
 node <<'NODE'
 const fs = require('node:fs');
@@ -76,5 +83,17 @@ echo "Compilando Vibe Studio para Linux x64..."
 pnpm run gulp vscode-linux-x64
 
 echo
-echo "Compilação concluída. Verifique os diretórios de saída listados pelo Gulp em ${WORK_DIR}."
+APP_DIR="${ROOT}/.build/VSCode-linux-x64"
+EXTENSION_DIR="${APP_DIR}/resources/app/extensions/vibe-studio-tools"
+if [[ ! -d "${APP_DIR}" ]]; then
+  echo "Diretório de saída não encontrado: ${APP_DIR}" >&2
+  exit 1
+fi
+mkdir -p "${EXTENSION_DIR}"
+cp "${ROOT}/extensions/vibe-studio-tools/package.json" "${EXTENSION_DIR}/"
+cp "${ROOT}/extensions/vibe-studio-tools/README.md" "${EXTENSION_DIR}/"
+cp -R "${ROOT}/extensions/vibe-studio-tools/out" "${EXTENSION_DIR}/out"
+
+echo "Extensão Ferramentas do Vibe Studio instalada como extensão integrada."
+echo "Compilação concluída em ${APP_DIR}."
 echo "A compilação não instala o aplicativo no sistema."
