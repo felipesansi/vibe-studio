@@ -81,25 +81,25 @@ jobs:
           $dist = "$root/dist"
           New-Item -ItemType Directory -Force $dist | Out-Null
           @'
-@echo off
-setlocal
-if exist "%~dp0vibe-studio.exe" (
-  start "" "%~dp0vibe-studio.exe" --locale=pt-br %*
-) else if exist "%~dp0Code.exe" (
-  start "" "%~dp0Code.exe" --locale=pt-br %*
-) else (
-  echo Executavel do Vibe Studio nao encontrado.
-  exit /b 1
-)
-'@ | Set-Content -Encoding ASCII "$app/VibeStudio.cmd"
+          @echo off
+          setlocal
+          if exist "%~dp0vibe-studio.exe" (
+            start "" "%~dp0vibe-studio.exe" --locale=pt-br %*
+          ) else if exist "%~dp0Code.exe" (
+            start "" "%~dp0Code.exe" --locale=pt-br %*
+          ) else (
+            echo Executavel do Vibe Studio nao encontrado.
+            exit /b 1
+          )
+          '@ | Set-Content -Encoding ASCII "$app/VibeStudio.cmd"
 
           @'
-Vibe Studio para Windows x64
-
-Execute VibeStudio.cmd para iniciar a IDE. O pacote e portatil e nao instala
-servicos nem altera o PATH. Instale o SDK .NET 10 ou 11 separadamente.
-O pacote de idioma Portugues (Brasil) pode ser instalado na tela inicial.
-'@ | Set-Content -Encoding UTF8 "$app/LEIA-ME.txt"
+          Vibe Studio para Windows x64
+          
+          Execute VibeStudio.cmd para iniciar a IDE. O pacote e portatil e nao instala
+          servicos nem altera o PATH. Instale o SDK .NET 10 ou 11 separadamente.
+          O pacote de idioma Portugues (Brasil) pode ser instalado na tela inicial.
+          '@ | Set-Content -Encoding UTF8 "$app/LEIA-ME.txt"
 
           Compress-Archive -Path "$app/*" -DestinationPath "$dist/Vibe-Studio-win-x64.zip" -Force
 
