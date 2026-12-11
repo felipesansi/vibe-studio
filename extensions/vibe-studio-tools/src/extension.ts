@@ -313,25 +313,16 @@ async function runDotnetTask(): Promise<void> {
   ], { title: "Tarefas .NET", placeHolder: "Selecione uma operação" });
   if (!selected) return;
 
-  await vscode.window.withProgress({
-    location: vscode.ProgressLocation.Notification,
-    title: "Executando dotnet " + selected.args[0] + "...",
-    cancellable: false
-  }, async () => {
-    try {
-      const result = await runDotnet(selected.args, folder.uri.fsPath);
-      output.appendLine("$ dotnet " + selected.args.join(" "));
-      output.appendLine(result || "Concluído sem mensagens.");
-      output.show(true);
-      void vscode.window.showInformationMessage("dotnet " + selected.args[0] + " concluído.");
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      output.appendLine("$ dotnet " + selected.args.join(" "));
-      output.appendLine(detail);
-      output.show(true);
-      void vscode.window.showErrorMessage("Falha em dotnet " + selected.args[0] + ": " + detail);
-    }
+  const terminal = vscode.window.createTerminal({
+    name: "Vibe Studio — .NET",
+    cwd: folder.uri.fsPath
   });
+  terminal.show(true);
+  terminal.sendText("dotnet " + selected.args.join(" "));
+}
+
+async function openDotnetDownloads(): Promise<void> {
+  await vscode.env.openExternal(vscode.Uri.parse("https://dotnet.microsoft.com/download"));
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -340,7 +331,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.createDotnetProject", createDotnetProject),
     vscode.commands.registerCommand("vibeStudio.checkDotnet", checkDotnet),
     vscode.commands.registerCommand("vibeStudio.cloneRepository", cloneRepository),
-    vscode.commands.registerCommand("vibeStudio.dotnetTask", runDotnetTask)
+    vscode.commands.registerCommand("vibeStudio.dotnetTask", runDotnetTask),
+    vscode.commands.registerCommand("vibeStudio.openDotnetDownloads", openDotnetDownloads)
   );
 }
 
