@@ -24,6 +24,10 @@ on:
       - '.github/workflows/build-linux.yml'
   workflow_dispatch:
 
+concurrency:
+  group: vibe-studio-linux-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
