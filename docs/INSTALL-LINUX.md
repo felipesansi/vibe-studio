@@ -43,6 +43,6 @@ O assistente é opcional. Use **Configurar Vibe AI** para informar o endpoint HT
 
 ## Limitações da versão inicial
 
-- A compilação Windows ainda não está disponível.
-- O assistente Vibe AI será integrado após definição do provedor e das credenciais pelo usuário.
+- O workflow de CI também prepara um pacote portátil ZIP para Windows x64; a disponibilidade de cada versão depende da conclusão bem-sucedida do respectivo workflow.
+- O Vibe AI já está integrado como recurso opcional. É necessário configurar um endpoint compatível com OpenAI Chat Completions, o identificador do modelo e uma chave própria.
 - A compatibilidade de extensões depende da disponibilidade e licença na galeria Open VSX.
