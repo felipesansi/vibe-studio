@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import * as path from "node:path";
+import { access } from "node:fs/promises";
 
 const execFileAsync = promisify(execFile);
 
@@ -56,9 +57,9 @@ async function createDotnetProject(): Promise<void> {
   const name = await vscode.window.showInputBox({
     title: "Nome do projeto",
     value: "MeuProjeto",
-    validateInput: value => /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(value)
+    validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value)
       ? undefined
-      : "Use letras, números, ponto, hífen ou sublinhado; comece com letra ou sublinhado."
+      : "Use apenas letras, números e sublinhado; comece com letra ou sublinhado."
   });
   if (!name) return;
 
@@ -72,6 +73,18 @@ async function createDotnetProject(): Promise<void> {
   if (!folders?.[0]) return;
 
   const outputDir = path.join(folders[0].fsPath, name);
+  try {
+    await access(outputDir);
+    void vscode.window.showWarningMessage(`A pasta ${outputDir} já existe. Escolha outro nome ou local para evitar sobrescrever arquivos.`);
+    return;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      const detail = error instanceof Error ? error.message : String(error);
+      void vscode.window.showErrorMessage(`Não foi possível verificar a pasta de destino: ${detail}`);
+      return;
+    }
+  }
+
   const create = await vscode.window.showWarningMessage(
     `O projeto será criado em ${outputDir}. Deseja continuar?`,
     { modal: true },
