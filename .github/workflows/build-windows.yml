@@ -1,6 +1,16 @@
 name: Build Vibe Studio for Windows
 
 on:
+  push:
+    branches:
+      - feat/code-oss-foundation
+    paths:
+      - 'distribution/**'
+      - 'extensions/**'
+      - 'scripts/**'
+      - 'packaging/**'
+      - 'assets/**'
+      - '.github/workflows/**'
   pull_request:
     branches:
       - main
