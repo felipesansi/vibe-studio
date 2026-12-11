@@ -1,23 +1,35 @@
 # Ferramentas do Vibe Studio
 
-Extensão inicial da distribuição Vibe Studio baseada em Code - OSS.
+Extensão integrada à distribuição Vibe Studio baseada em Code - OSS.
 
-## Recursos desta primeira versão
+## Recursos
 
-- Boas-vindas no Explorer quando nenhuma pasta está aberta.
-- Assistente para criar projetos .NET Console, Web API, MVC e Class Library.
-- Verificação dos SDKs .NET instalados.
-- Execução do CLI com argumentos separados (sem montar comandos de shell).
-- Confirmação explícita antes de criar arquivos no disco.
+- Ações iniciais no Explorer para clonar, criar projetos e verificar o .NET.
+- Autenticação GitHub pelo provedor de autenticação do editor.
+- Lista de repositórios públicos e privados disponíveis para a conta autenticada.
+- Clone sem inserir URL manualmente e sem gravar o token em arquivo.
+- Assistente de projetos .NET Console, ASP.NET Core MVC, Web API, Blazor, Worker, Class Library e xUnit.
+- Seleção de target framework com base nos SDKs instalados (.NET 9, 10 ou 11).
+- Atalhos para restaurar, compilar, testar e executar projetos no terminal integrado.
+- Vibe AI configurável com endpoint compatível com OpenAI Chat Completions.
+- Chave do Vibe AI armazenada no SecretStorage do editor, nunca nas configurações de texto.
+
+## Configurar Vibe AI
+
+Execute **Vibe Studio: Configurar Vibe AI** e informe:
+
+1. Endpoint HTTPS do provedor compatível com Chat Completions.
+2. Identificador do modelo disponibilizado pela sua conta.
+3. Chave de API.
+
+O Vibe Studio não inclui uma chave nem faz chamadas até que o usuário configure e solicite uma resposta. HTTP só é aceito para serviços locais. Se houver código selecionado, o editor pede confirmação antes de enviá-lo ao provedor.
 
 ## Desenvolvimento
 
-Requisitos: Node.js e npm.
+Requisitos: Node.js 22 ou superior para compilar esta extensão.
 
 ```bash
 cd extensions/vibe-studio-tools
 npm install
 npm run compile
 ```
-
-A extensão ainda não implementa a autenticação GitHub que existe no shell Qt/QML atual. Essa funcionalidade será portada em uma etapa separada, preservando o Device Flow e evitando persistir tokens em texto simples.
