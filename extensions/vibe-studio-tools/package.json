@@ -37,10 +37,6 @@
       {
         "command": "vibeStudio.openDotnetDownloads",
         "title": "Vibe Studio: Baixar SDK .NET"
-      },
-      {
-        "command": "vibeStudio.dotnetTask",
-        "title": "Vibe Studio: Executar tarefa .NET"
       }
     ],
     "viewsWelcome": [
