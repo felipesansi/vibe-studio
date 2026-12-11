@@ -19,6 +19,12 @@ Abra **Vibe Studio** pelo menu de aplicativos ou execute:
 vibe-studio
 ```
 
+## Idioma e ferramentas C#
+
+Na tela inicial, use **Instalar Português (Brasil)** e siga a opção de configuração do idioma. O pacote de idioma é distribuído pelo Open VSX; o editor precisa ser reiniciado para aplicar a tradução. A documentação do editor descreve o procedimento de seleção do idioma de exibição. (https://code.visualstudio.com/docs/configure/locales/)
+
+Para IntelliSense, navegação e depuração C#, abra **Ferramentas C# e .NET** na tela inicial e escolha uma extensão compatível no Open VSX. O C# Dev Tools é uma opção independente para forks; confira sempre licença e publisher antes de instalar.
+
 ## Ferramentas .NET
 
 A IDE usa os SDKs instalados no sistema. Instale o SDK .NET 10 ou 11 e confirme:
@@ -30,6 +36,10 @@ dotnet --list-sdks
 ## GitHub
 
 A ação **Vibe Studio: Clonar repositório do GitHub** abre a autenticação GitHub integrada, lista repositórios públicos e privados aos quais a conta autenticada tem acesso e permite escolher o diretório de destino. O token é usado somente durante o processo de clone e não é salvo em arquivo de configuração do Vibe Studio.
+
+## Vibe AI
+
+O assistente é opcional. Use **Configurar Vibe AI** para informar o endpoint HTTPS, o modelo e sua própria chave. A chave fica no armazenamento seguro do editor. O Vibe Studio não fornece créditos ou API key. A seleção de código só é enviada depois de confirmação explícita.
 
 ## Limitações da versão inicial
 
