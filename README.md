@@ -1,62 +1,83 @@
 # Vibe Studio
 
-Ambiente de desenvolvimento para Linux, com interface em português do Brasil, criado com Qt 6, C++20 e QML.
+IDE independente baseada no **Code - OSS**, com identidade própria, tela inicial em português, integração GitHub, ferramentas .NET e assistente Vibe AI.
 
-## Recursos atuais
+> Esta branch contém a migração em andamento. A implementação Qt 6/C++/QML original permanece preservada na branch `main` até a nova distribuição passar por validação funcional e de instalação.
 
-- Tela inicial com criação de projetos .NET, abertura de pastas e clonagem Git.
-- Integração GitHub dentro do Vibe Studio: autenticação oficial por Device Flow, pesquisa e seleção visual de repositórios públicos e privados.
-- Clonagem por Git, sem depender do GitHub CLI e sem colar URLs.
-- Modelos para Console, ASP.NET Core Web API, ASP.NET Core MVC e biblioteca de classes.
-- Verificação manual de novas versões do Vibe Studio publicadas no GitHub Releases.
-- Consulta dos metadados oficiais do .NET para comparar versões do SDK.
-- Identidade visual própria em SVG.
+## O que está incluído
 
-## Requisitos
+### IDE e experiência
+- Núcleo Code - OSS fixado na versão indicada em `distribution/code-oss-version`.
+- Nome, diretórios de dados, protocolo, tema escuro e logotipo próprios.
+- Página inicial do Vibe Studio com atalhos para clonar, criar projetos, abrir pastas, projetos recentes, ferramentas C# e Vibe AI.
+- Galeria Open VSX; o Visual Studio Marketplace não é configurado.
+- Terminal integrado, editor, controle de versão e extensões do Code - OSS.
 
-- CMake 3.21 ou superior
-- Compilador C++20
-- Qt 6.4 ou superior: Quick, Quick Controls, Widgets e Network
+### GitHub
+- Login pela autenticação GitHub integrada ao editor.
+- Pesquisa e seleção visual de repositórios públicos e privados acessíveis à conta.
+- Escolha da pasta de destino e clone sem precisar colar URL.
+- Token privado usado apenas no ambiente do processo Git, sem ser gravado em arquivo pelo recurso de clone.
+
+### .NET e C#
+- Criação de projetos Console, ASP.NET Core MVC, Web API, Blazor, Worker, Class Library e xUnit.
+- Seleção de target framework conforme SDK .NET 10 ou 11 instalado.
+- Verificação dos SDKs instalados.
+- Atalhos para `dotnet restore`, `dotnet build`, `dotnet test` e `dotnet run`.
+- Descoberta de ferramentas C# compatíveis com Open VSX, incluindo C# Dev Tools para IntelliSense, Solution Explorer, NuGet, testes e depuração.
+
+### Vibe AI
+- Endpoint e modelo compatíveis com OpenAI Chat Completions configuráveis pelo usuário.
+- Chave guardada no SecretStorage do editor.
+- O Vibe Studio não inclui API key nem créditos de IA.
+- O código selecionado só é enviado ao provedor após confirmação explícita.
+
+### Idioma
+- Ação para instalar o pacote de idioma Português (Brasil) pelo Open VSX.
+- Após a instalação, o usuário escolhe Português (Brasil) em Configurar idioma de exibição e reinicia o editor.
+
+## Requisitos para compilar Linux
+
+- Linux x64
 - Git
-- .NET SDK 10 para criar projetos .NET
+- Node.js 24.22.3 ou superior
+- pnpm 12.16.0
+- npm
+- `rsvg-convert` (pacote `librsvg2-bin`)
+- Ferramentas nativas de compilação e bibliotecas listadas em `.github/workflows/build-linux.yml`
 
-## Configuração da integração GitHub
+A compilação completa do Code - OSS é pesada. Recomenda-se usar GitHub Actions, em vez de compilar localmente em notebooks com pouca RAM ou HDD.
 
-A integração usa a API oficial do GitHub e OAuth Device Flow. Para habilitá-la, registre um OAuth App nas configurações de desenvolvedor da conta GitHub, habilite **Device Flow** e informe o **Client ID** quando o Vibe Studio solicitar. O Client ID é público; não coloque Client Secret no aplicativo desktop.
+## Compilar no Linux
 
-A autorização concede o escopo `repo`, necessário para listar e clonar repositórios privados aos quais a conta já tem acesso. O token é mantido apenas na memória durante a execução atual do Vibe Studio; ao reiniciar, será necessário autenticar novamente. O token não é gravado em arquivo de configuração nem incluído na URL remota ou nos argumentos do Git.
-
-## Instalar no menu do Linux Mint
-
-Para compilar e instalar o executável no perfil do usuário, criando um atalho no menu de aplicativos:
-
-```bash
-bash packaging/install-user.sh
-```
-
-Depois, abra **Menu → Desenvolvimento → Vibe Studio** ou pesquise por “Vibe Studio”. Não será necessário abrir o terminal novamente para iniciar o programa. O executável fica em `~/.local/bin/vibe-studio`.
-
-Para remover o executável e o atalho:
+Na raiz do repositório:
 
 ```bash
-bash packaging/uninstall-user.sh
+bash scripts/build-code-oss.sh
+bash packaging/build-deb.sh
 ```
 
-## Compilar manualmente
+O pacote DEB será gerado em `dist/`. Para instruções de instalação no Linux Mint e Zorin, consulte [docs/INSTALL-LINUX.md](docs/INSTALL-LINUX.md).
+
+## Windows
+
+O workflow `Build Vibe Studio for Windows` compila a distribuição x64 e publica um ZIP portátil como artefato do GitHub Actions. Extraia o ZIP e execute `VibeStudio.cmd`.
+
+## Desenvolvimento da extensão
 
 ```bash
-sudo apt install git cmake g++ qt6-base-dev qt6-declarative-dev qt6-tools-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-./build/vibe-studio
+cd extensions/vibe-studio-tools
+npm install
+npm run compile
 ```
 
-## Atualizações
+## Documentação
 
-A verificação do aplicativo consulta a versão mais recente publicada em GitHub Releases. Para que novas versões sejam detectadas, publique os instaladores e notas de versão em Releases.
+- [Arquitetura e plano de migração](docs/CODE-OSS-DISTRIBUTION.md)
+- [Instalação Linux](docs/INSTALL-LINUX.md)
+- [Avisos legais e licenças](docs/LEGAL-NOTICES.md)
+- [Ferramentas integradas](extensions/vibe-studio-tools/README.md)
 
-A verificação do .NET consulta os metadados oficiais de lançamento da Microsoft. Ela informa se existe um SDK mais recente, mas não instala atualizações automaticamente.
+## Estado
 
-## Estado do projeto
-
-O Vibe Studio está em desenvolvimento. A tela inicial, operações básicas de criação e clonagem e consulta de atualizações estão em implementação; recursos avançados de editor, depuração, NuGet e integração LSP ainda precisam evoluir.
+A fundação da distribuição, a extensão própria e os workflows de Linux/Windows estão em validação. Não mescle a migração nem distribua os pacotes como versão estável antes de os builds atuais terminarem e a instalação e abertura serem testadas em Linux Mint, Zorin e Windows.
