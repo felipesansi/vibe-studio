@@ -62,6 +62,12 @@ fs.writeFileSync(upstreamPath, JSON.stringify(merged, null, 2) + '\n');
 console.log('Identidade Vibe Studio e galeria Open VSX aplicadas ao product.json.');
 NODE
 
+if ! command -v rsvg-convert >/dev/null 2>&1; then
+  echo "Dependência ausente: rsvg-convert (pacote librsvg2-bin)." >&2
+  exit 1
+fi
+rsvg-convert --width=512 --height=512 --output="${WORK_DIR}/resources/linux/code.png" "${ROOT}/assets/vibe-studio.svg"
+
 cd "${WORK_DIR}"
 echo "Instalando dependências do Code - OSS ${VERSION}..."
 pnpm install --frozen-lockfile
