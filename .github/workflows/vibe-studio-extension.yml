@@ -4,6 +4,11 @@ on:
   pull_request:
     branches:
       - main
+    paths:
+      - '.gitignore'
+      - 'extensions/**'
+      - 'distribution/**'
+      - '.github/workflows/vibe-studio-extension.yml'
 
 concurrency:
   group: vibe-studio-extension-${{ github.head_ref || github.ref_name }}
