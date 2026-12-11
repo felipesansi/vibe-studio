@@ -10,6 +10,7 @@ on:
       - 'scripts/build-code-oss.sh'
       - 'assets/**'
       - 'extensions/**'
+      - 'docs/**'
       - 'packaging/**'
       - 'distribution/version'
       - '.github/workflows/build-linux.yml'
