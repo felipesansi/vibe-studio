@@ -4,7 +4,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UPSTREAM="https://github.com/microsoft/vscode.git"
 VERSION_FILE="${ROOT}/distribution/code-oss-version"
-OVERLAY="${ROOT}/distribution/product.json"
 WORK_DIR="${ROOT}/.build/code-oss"
 VERSION="$(tr -d '[:space:]' < "${VERSION_FILE}")"
 
@@ -23,6 +22,13 @@ done
 NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
 if (( NODE_MAJOR < 22 )); then
   echo "Node.js 22 ou superior é necessário para esta linha do Code - OSS." >&2
+  exit 1
+fi
+
+PNPM_VERSION="$(pnpm --version)"
+if [[ "${PNPM_VERSION}" != "12.16.0" ]]; then
+  echo "Esta versão do Code - OSS fixa pnpm 12.16.0 (encontrado: ${PNPM_VERSION})." >&2
+  echo "Instale com: npm install --global pnpm@12.16.0" >&2
   exit 1
 fi
 
