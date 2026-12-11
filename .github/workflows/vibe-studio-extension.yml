@@ -1,0 +1,35 @@
+name: Vibe Studio extension validation
+
+on:
+  push:
+    branches:
+      - main
+      - feat/code-oss-foundation
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate distribution metadata
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('distribution/product.json', 'utf8'))"
+          test "$(tr -d '[:space:]' < distribution/code-oss-version)" = "1.150.0"
+
+      - name: Install extension dependencies
+        working-directory: extensions/vibe-studio-tools
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+
+      - name: Compile Vibe Studio extension
+        working-directory: extensions/vibe-studio-tools
+        run: npm run compile
