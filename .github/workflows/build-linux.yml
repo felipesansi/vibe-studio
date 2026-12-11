@@ -8,6 +8,9 @@ on:
       - 'distribution/**'
       - 'scripts/build-code-oss.sh'
       - 'assets/**'
+      - 'extensions/**'
+      - 'packaging/**'
+      - 'distribution/version'
       - '.github/workflows/build-linux.yml'
   workflow_dispatch:
 
