@@ -4,6 +4,8 @@ Extensão integrada à distribuição Vibe Studio baseada em Code - OSS.
 
 ## Recursos
 
+- Página inicial própria do Vibe Studio, aberta automaticamente quando não há projeto carregado, com atalhos para GitHub, projetos .NET, projetos recentes, IA e configurações.
+
 - Ações iniciais no Explorer para clonar, criar projetos e verificar o .NET.
 - Autenticação GitHub pelo provedor de autenticação do editor.
 - Lista de repositórios públicos e privados disponíveis para a conta autenticada.
