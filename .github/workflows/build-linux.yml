@@ -1,6 +1,14 @@
 name: Build Vibe Studio for Linux
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'distribution/**'
+      - 'scripts/build-code-oss.sh'
+      - 'assets/**'
+      - '.github/workflows/build-linux.yml'
   workflow_dispatch:
 
 permissions:
@@ -9,7 +17,7 @@ permissions:
 jobs:
   build-linux-x64:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout Vibe Studio
         uses: actions/checkout@v4
