@@ -20,8 +20,8 @@ for command in git node pnpm; do
 done
 
 NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
-if (( NODE_MAJOR < 22 )); then
-  echo "Node.js 22 ou superior é necessário para esta linha do Code - OSS." >&2
+if (( NODE_MAJOR < 24 )); then
+  echo "Node.js 24.22.3 ou superior é necessário para esta versão do Code - OSS." >&2
   exit 1
 fi
 
