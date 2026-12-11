@@ -622,6 +622,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack),
     vscode.commands.registerCommand("vibeStudio.openWelcomePage", openWelcomePage)
   );
+  if (!vscode.workspace.workspaceFolders?.length) {
+    openWelcomePage();
+  }
 }
 
 export function deactivate(): void {
