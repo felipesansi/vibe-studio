@@ -60,3 +60,22 @@ A verificação do .NET consulta os metadados oficiais de lançamento da Microso
 ## Estado do projeto
 
 O Vibe Studio está em desenvolvimento. A tela inicial, operações básicas de criação e clonagem e consulta de atualizações estão em implementação; recursos avançados de editor, depuração, NuGet e integração LSP ainda precisam evoluir.
+
+
+## Interface de trabalho
+
+A branch `feat/vscode-workbench-shell` inicia a migração da tela principal para uma organização inspirada no Visual Studio Code:
+
+- Activity Bar à esquerda para Explorer, Pesquisa, Git, Execução/Depuração e Extensões.
+- Barra lateral contextual.
+- Área central de edição com abas.
+- Painel inferior para Problemas, Saída e Terminal.
+- Barra de status inferior.
+- Paleta de comandos com `Ctrl+Shift+P`.
+- Atalhos iniciais para abrir, salvar, alternar a barra lateral e o painel.
+
+Esta etapa entrega a estrutura visual e os comandos que já possuem implementação no serviço atual. Explorer de arquivos completo, terminal real, IntelliSense/Roslyn, depurador DAP, gerenciamento NuGet e catálogo de extensões continuam sendo etapas de implementação; os painéis correspondentes não devem ser interpretados como recursos concluídos.
+
+## Direção de arquitetura
+
+O objetivo funcional é oferecer uma experiência de IDE inspirada nos recursos do Visual Studio 2026, mantendo uma organização de interface familiar ao VS Code. A implementação permanece em C++20, Qt 6 e QML para compatibilidade com Linux Mint e Zorin OS.
