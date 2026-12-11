@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'distribution/**'
+      - '.gitignore'
       - 'scripts/build-code-oss.sh'
       - 'assets/**'
       - 'extensions/**'
