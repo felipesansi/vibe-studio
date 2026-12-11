@@ -37,17 +37,42 @@
       {
         "command": "vibeStudio.openDotnetDownloads",
         "title": "Vibe Studio: Baixar SDK .NET"
+      },
+      {
+        "command": "vibeStudio.configureAi",
+        "title": "Vibe Studio: Configurar Vibe AI"
+      },
+      {
+        "command": "vibeStudio.askAi",
+        "title": "Vibe AI: Perguntar ao assistente"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
-        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar."
+        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)"
       }
     ],
     "configurationDefaults": {
       "workbench.startupEditor": "welcomePage",
       "workbench.colorTheme": "Default Dark Modern"
+    },
+    "configuration": {
+      "title": "Vibe Studio",
+      "properties": {
+        "vibeStudio.ai.endpoint": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Endpoint HTTPS compatível com OpenAI Chat Completions. Exemplo: https://api.openai.com/v1/chat/completions."
+        },
+        "vibeStudio.ai.model": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Identificador do modelo disponibilizado pelo provedor configurado."
+        }
+      }
     }
   },
   "scripts": {
