@@ -325,14 +325,169 @@ async function openDotnetDownloads(): Promise<void> {
   await vscode.env.openExternal(vscode.Uri.parse("https://dotnet.microsoft.com/download"));
 }
 
+
+let extensionContext: vscode.ExtensionContext;
+
+function validateAiEndpoint(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1";
+    if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
+      return "Use HTTPS. HTTP só é permitido para serviços locais.";
+    }
+    return undefined;
+  } catch {
+    return "Informe uma URL válida, incluindo https://.";
+  }
+}
+
+async function configureAi(): Promise<void> {
+  const config = vscode.workspace.getConfiguration("vibeStudio.ai");
+  const endpoint = await vscode.window.showInputBox({
+    title: "Vibe AI — Endpoint do provedor",
+    prompt: "Informe um endpoint compatível com OpenAI Chat Completions.",
+    value: config.get<string>("endpoint", ""),
+    validateInput: validateAiEndpoint
+  });
+  if (endpoint === undefined) return;
+
+  const model = await vscode.window.showInputBox({
+    title: "Vibe AI — Modelo",
+    prompt: "Informe o identificador exato do modelo no seu provedor.",
+    value: config.get<string>("model", ""),
+    validateInput: value => value.trim() ? undefined : "O identificador do modelo é obrigatório."
+  });
+  if (!model) return;
+
+  const key = await vscode.window.showInputBox({
+    title: "Vibe AI — Chave de API",
+    prompt: "A chave será guardada no armazenamento seguro do VS Code. Deixe vazio para manter a chave existente.",
+    password: true,
+    ignoreFocusOut: true
+  });
+  if (key === undefined) return;
+
+  await config.update("endpoint", endpoint.trim(), vscode.ConfigurationTarget.Global);
+  await config.update("model", model.trim(), vscode.ConfigurationTarget.Global);
+  if (key.trim()) {
+    await extensionContext.secrets.store("vibeStudio.ai.apiKey", key.trim());
+  }
+  void vscode.window.showInformationMessage("Configuração do Vibe AI salva. A chave não é armazenada nas configurações de texto.");
+}
+
+async function askAi(): Promise<void> {
+  const config = vscode.workspace.getConfiguration("vibeStudio.ai");
+  const endpoint = config.get<string>("endpoint", "").trim();
+  const model = config.get<string>("model", "").trim();
+  const apiKey = await extensionContext.secrets.get("vibeStudio.ai.apiKey");
+
+  if (!endpoint || !model || !apiKey) {
+    const configure = await vscode.window.showWarningMessage(
+      "Configure o provedor, o modelo e a chave de API antes de usar o Vibe AI.",
+      "Configurar agora"
+    );
+    if (configure === "Configurar agora") await configureAi();
+    return;
+  }
+  const endpointError = validateAiEndpoint(endpoint);
+  if (endpointError) {
+    void vscode.window.showErrorMessage("Endpoint do Vibe AI inválido: " + endpointError);
+    return;
+  }
+
+  const prompt = await vscode.window.showInputBox({
+    title: "Vibe AI",
+    prompt: "Descreva o problema, peça uma explicação ou solicite ajuda com código.",
+    placeHolder: "Ex.: Explique este erro e proponha uma correção..."
+  });
+  if (!prompt?.trim()) return;
+
+  let userContent = prompt.trim();
+  const editor = vscode.window.activeTextEditor;
+  const selectedCode = editor?.document.getText(editor.selection).trim();
+  if (selectedCode) {
+    const include = await vscode.window.showWarningMessage(
+      "A seleção atual será enviada ao provedor de IA junto com sua pergunta. Não inclua senhas, tokens ou dados privados.",
+      { modal: true },
+      "Enviar seleção"
+    );
+    if (include === "Enviar seleção") {
+      userContent += "\n\nCódigo selecionado:\n" + selectedCode;
+    }
+  }
+
+  await vscode.window.withProgress({
+    location: vscode.ProgressLocation.Notification,
+    title: "Vibe AI está analisando sua solicitação...",
+    cancellable: false
+  }, async () => {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content: "Você é o Vibe AI, assistente de programação integrado ao Vibe Studio. Responda em português brasileiro, seja preciso e apresente código completo quando solicitado. Nunca afirme que executou código ou alterou arquivos se isso não ocorreu."
+            },
+            { role: "user", content: userContent }
+          ]
+        }),
+        signal: AbortSignal.timeout(120000)
+      });
+
+      const raw = await response.text();
+      if (!response.ok) {
+        throw new Error("O provedor respondeu HTTP " + response.status + ": " + raw.slice(0, 1200));
+      }
+
+      const data = JSON.parse(raw) as {
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+        error?: { message?: string };
+      };
+      const content = data.choices?.[0]?.message?.content;
+      const answer = typeof content === "string"
+        ? content
+        : Array.isArray(content)
+          ? content.map(part => part.text ?? "").join("\n")
+          : "";
+
+      if (!answer.trim()) {
+        throw new Error(data.error?.message ?? "O provedor não retornou conteúdo no formato Chat Completions.");
+      }
+
+      output.appendLine("════════ Vibe AI ════════");
+      output.appendLine("Modelo: " + model);
+      output.appendLine("");
+      output.appendLine(answer.trim());
+      output.appendLine("");
+      output.show(true);
+      void vscode.window.showInformationMessage("Resposta do Vibe AI recebida. Consulte o painel de saída Vibe Studio.");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      output.appendLine("Erro no Vibe AI: " + detail);
+      output.show(true);
+      void vscode.window.showErrorMessage("Falha na solicitação ao Vibe AI: " + detail);
+    }
+  });
+}
+
 export function activate(context: vscode.ExtensionContext): void {
+  extensionContext = context;
   context.subscriptions.push(
     output,
     vscode.commands.registerCommand("vibeStudio.createDotnetProject", createDotnetProject),
     vscode.commands.registerCommand("vibeStudio.checkDotnet", checkDotnet),
     vscode.commands.registerCommand("vibeStudio.cloneRepository", cloneRepository),
     vscode.commands.registerCommand("vibeStudio.dotnetTask", runDotnetTask),
-    vscode.commands.registerCommand("vibeStudio.openDotnetDownloads", openDotnetDownloads)
+    vscode.commands.registerCommand("vibeStudio.openDotnetDownloads", openDotnetDownloads),
+    vscode.commands.registerCommand("vibeStudio.configureAi", configureAi),
+    vscode.commands.registerCommand("vibeStudio.askAi", askAi)
   );
 }
 
