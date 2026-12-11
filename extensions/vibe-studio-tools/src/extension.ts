@@ -99,11 +99,6 @@ async function createDotnetProject(): Promise<void> {
   }, async () => {
     try {
       await runDotnet(["new", selected.template, "--name", name, "--output", outputDir], folders[0].fsPath);
-      const document = await vscode.workspace.openTextDocument({
-        language: "plaintext",
-        content: `Projeto ${name} criado com sucesso.\nTemplate: ${selected.template}\nPasta: ${outputDir}\n`
-      });
-      await vscode.window.showTextDocument(document, { preview: true });
       const open = await vscode.window.showInformationMessage("Projeto .NET criado com sucesso.", "Abrir projeto");
       if (open === "Abrir projeto") {
         await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(outputDir), false);
