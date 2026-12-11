@@ -21,6 +21,10 @@ on:
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 
+concurrency:
+  group: vibe-studio-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
