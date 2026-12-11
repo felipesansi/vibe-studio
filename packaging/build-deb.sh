@@ -39,16 +39,13 @@ cat > "${STAGE}/usr/bin/vibe-studio" <<'WRAPPER'
 #!/usr/bin/env bash
 set -e
 APP="/opt/vibe-studio"
-if [[ -x "${APP}/code" ]]; then
-  exec "${APP}/code" "$@"
-elif [[ -x "${APP}/bin/code" ]]; then
-  exec "${APP}/bin/code" "$@"
-elif [[ -x "${APP}/bin/vibe-studio" ]]; then
-  exec "${APP}/bin/vibe-studio" "$@"
-else
-  echo "Executável do Vibe Studio não encontrado em ${APP}." >&2
-  exit 127
-fi
+for executable in "${APP}/vibe-studio" "${APP}/code" "${APP}/code-oss" "${APP}/bin/vibe-studio" "${APP}/bin/code" "${APP}/bin/code-oss"; do
+  if [[ -x "${executable}" ]]; then
+    exec "${executable}" "$@"
+  fi
+done
+echo "Executável do Vibe Studio não encontrado em ${APP}." >&2
+exit 127
 WRAPPER
 chmod 0755 "${STAGE}/usr/bin/vibe-studio"
 
