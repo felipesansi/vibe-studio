@@ -1,9 +1,10 @@
 [Desktop Entry]
-Type=Application
 Name=Vibe Studio
-Comment=Ambiente de desenvolvimento para .NET e projetos gerais
-Exec=vibe-studio
+GenericName=Ambiente de Desenvolvimento Integrado
+Comment=IDE para desenvolvimento .NET e outras linguagens
+Exec=vibe-studio %F
 Icon=vibe-studio
 Terminal=false
+Type=Application
 Categories=Development;IDE;
 StartupNotify=true

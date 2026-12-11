@@ -1,0 +1,63 @@
+name: Build Vibe Studio for Linux
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'distribution/**'
+      - '.gitignore'
+      - 'scripts/build-code-oss.sh'
+      - 'assets/**'
+      - 'extensions/**'
+      - 'docs/**'
+      - 'packaging/**'
+      - 'distribution/version'
+      - '.github/workflows/build-linux.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: vibe-studio-linux-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-x64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Vibe Studio
+        uses: actions/checkout@v4
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential g++ make pkg-config python3 \
+            libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev librsvg2-bin
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        run: npm install --global pnpm@12.16.0
+
+      - name: Build Code - OSS with Vibe Studio branding
+        run: bash scripts/build-code-oss.sh
+
+      - name: Build Debian package
+        run: bash packaging/build-deb.sh
+
+      - name: Upload Linux x64 application
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibe-studio-linux-x64
+          path: |
+            .build/VSCode-linux-x64/
+            dist/*.deb
+          if-no-files-found: error
+          retention-days: 7

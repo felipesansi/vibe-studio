@@ -1,0 +1,121 @@
+name: Build Vibe Studio for Windows
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'distribution/**'
+      - '.gitignore'
+      - 'extensions/**'
+      - 'docs/**'
+      - 'scripts/**'
+      - 'packaging/**'
+      - 'assets/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: vibe-studio-windows-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Vibe Studio
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        shell: pwsh
+        run: npm install --global pnpm@12.16.0
+
+      - name: Add Windows SDK SignTool to PATH
+        shell: pwsh
+        run: |
+          $sdkBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $signTool = Get-ChildItem -Path $sdkBin -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'x64' } |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1
+          if (!$signTool) { throw "SignTool x64 não encontrado no Windows SDK em $sdkBin." }
+          "SignTool disponível em $($signTool.FullName)" | Write-Host
+          Add-Content -Path $env:GITHUB_PATH -Value $signTool.DirectoryName
+
+      - name: Build Code - OSS with Vibe Studio branding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = $env:GITHUB_WORKSPACE
+          $nodeVersion = [version](node -p "process.versions.node")
+          if ($nodeVersion -lt [version]"24.22.3") { throw "Node.js 24.22.3 ou superior é necessário. Encontrado: $nodeVersion" }
+          if ((pnpm --version).Trim() -ne "12.16.0") { throw "Esta compilação exige pnpm 12.16.0." }
+          $version = (Get-Content "$root/distribution/code-oss-version" -Raw).Trim()
+          $work = "$root/.build/code-oss"
+          New-Item -ItemType Directory -Force "$root/.build" | Out-Null
+          git clone --depth 1 --branch $version https://github.com/microsoft/vscode.git $work
+
+          $env:VIBE_STUDIO_ROOT = $root
+          node -e "const fs=require('fs'); const p=process.env.VIBE_STUDIO_ROOT; const f=p+'/.build/code-oss/product.json'; const a=JSON.parse(fs.readFileSync(f)); const b=JSON.parse(fs.readFileSync(p+'/distribution/product.json')); fs.writeFileSync(f,JSON.stringify({...a,...b},null,2)+'\n');"
+
+          Push-Location "$root/extensions/vibe-studio-tools"
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+          npm run compile
+          Pop-Location
+
+          Push-Location $work
+          pnpm install --frozen-lockfile
+          pnpm run gulp vscode-win32-x64
+          Pop-Location
+
+          $app = "$root/.build/VSCode-win32-x64"
+          if (!(Test-Path $app)) { throw "Build output not found: $app" }
+          $extension = "$app/resources/app/extensions/vibe-studio-tools"
+          New-Item -ItemType Directory -Force $extension | Out-Null
+          Copy-Item "$root/extensions/vibe-studio-tools/package.json" $extension
+          Copy-Item "$root/extensions/vibe-studio-tools/README.md" $extension
+          Copy-Item "$root/extensions/vibe-studio-tools/out" $extension -Recurse
+          Copy-Item "$root/extensions/vibe-studio-tools/media" $extension -Recurse
+          Copy-Item "$root/docs/LEGAL-NOTICES.md" "$app/VIBE-STUDIO-NOTICES.md"
+
+          $dist = "$root/dist"
+          New-Item -ItemType Directory -Force $dist | Out-Null
+          @'
+          @echo off
+          setlocal
+          if exist "%~dp0vibe-studio.exe" (
+            start "" "%~dp0vibe-studio.exe" --locale=pt-br %*
+          ) else if exist "%~dp0Code.exe" (
+            start "" "%~dp0Code.exe" --locale=pt-br %*
+          ) else (
+            echo Executavel do Vibe Studio nao encontrado.
+            exit /b 1
+          )
+          '@ | Set-Content -Encoding ASCII "$app/VibeStudio.cmd"
+
+          @'
+          Vibe Studio para Windows x64
+          
+          Execute VibeStudio.cmd para iniciar a IDE. O pacote e portatil e nao instala
+          servicos nem altera o PATH. Instale o SDK .NET 10 ou 11 separadamente.
+          O pacote de idioma Portugues (Brasil) pode ser instalado na tela inicial.
+          '@ | Set-Content -Encoding UTF8 "$app/LEIA-ME.txt"
+
+          Compress-Archive -Path "$app/*" -DestinationPath "$dist/Vibe-Studio-win-x64.zip" -Force
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibe-studio-windows-x64
+          path: dist/Vibe-Studio-win-x64.zip
+          if-no-files-found: error
+          retention-days: 7
