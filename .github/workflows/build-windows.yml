@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: vibe-studio-windows-${{ github.ref }}
+  group: vibe-studio-windows-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
