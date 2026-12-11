@@ -39,6 +39,18 @@ jobs:
         shell: pwsh
         run: npm install --global pnpm@12.16.0
 
+      - name: Add Windows SDK SignTool to PATH
+        shell: pwsh
+        run: |
+          $sdkBin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $signTool = Get-ChildItem -Path $sdkBin -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'x64' } |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+            Select-Object -First 1
+          if (!$signTool) { throw "SignTool x64 não encontrado no Windows SDK em $sdkBin." }
+          "SignTool disponível em $($signTool.FullName)" | Write-Host
+          Add-Content -Path $env:GITHUB_PATH -Value $signTool.DirectoryName
+
       - name: Build Code - OSS with Vibe Studio branding
         shell: pwsh
         run: |
