@@ -207,91 +207,88 @@ async function cloneRepository(): Promise<void> {
     );
     if (!session) return;
 
-    await vscode.window.withProgress({
+    const repositories = await vscode.window.withProgress({
       location: vscode.ProgressLocation.Notification,
       title: "Carregando seus repositórios do GitHub...",
       cancellable: false
+    }, async () => await getGitHubRepositories(session.accessToken));
+
+    if (repositories.length === 0) {
+      void vscode.window.showInformationMessage("Nenhum repositório foi encontrado nesta conta.");
+      return;
+    }
+
+    const selected = await vscode.window.showQuickPick(
+      repositories.map(repo => ({
+        label: repo.full_name,
+        description: (repo.private ? "Privado" : "Público") + (repo.description ? " · " + repo.description : ""),
+        detail: "Atualizado em " + new Date(repo.updated_at).toLocaleDateString(),
+        repository: repo
+      })),
+      {
+        title: "Clonar repositório do GitHub",
+        placeHolder: "Pesquise e selecione um repositório público ou privado",
+        matchOnDescription: true,
+        matchOnDetail: true
+      }
+    );
+    if (!selected) return;
+
+    const parents = await vscode.window.showOpenDialog({
+      title: "Escolha onde salvar " + selected.repository.name,
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+      openLabel: "Clonar aqui"
+    });
+    if (!parents?.[0]) return;
+
+    const destination = path.join(parents[0].fsPath, selected.repository.name);
+    try {
+      await access(destination);
+      void vscode.window.showWarningMessage("Já existe uma pasta com esse nome no local selecionado.");
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+
+    const confirm = await vscode.window.showWarningMessage(
+      "Clonar " + selected.repository.full_name + (selected.repository.private ? " (privado)" : " (público)") + " para " + destination + "?",
+      { modal: true },
+      "Clonar repositório"
+    );
+    if (confirm !== "Clonar repositório") return;
+
+    const basic = Buffer.from("x-access-token:" + session.accessToken, "utf8").toString("base64");
+    const gitEnv: NodeJS.ProcessEnv = selected.repository.private
+      ? {
+          GIT_CONFIG_COUNT: "1",
+          GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+          GIT_CONFIG_VALUE_0: "AUTHORIZATION: basic " + basic,
+          GIT_TERMINAL_PROMPT: "0"
+        }
+      : { GIT_TERMINAL_PROMPT: "0" };
+
+    await vscode.window.withProgress({
+      location: vscode.ProgressLocation.Notification,
+      title: "Clonando " + selected.repository.full_name + "...",
+      cancellable: false
     }, async () => {
-      const repositories = await getGitHubRepositories(session.accessToken);
-      if (repositories.length === 0) {
-        void vscode.window.showInformationMessage("Nenhum repositório foi encontrado nesta conta.");
-        return;
-      }
-
-      const selected = await vscode.window.showQuickPick(
-        repositories.map(repo => ({
-          label: repo.full_name,
-          description: (repo.private ? "Privado" : "Público") + (repo.description ? " · " + repo.description : ""),
-          detail: "Atualizado em " + new Date(repo.updated_at).toLocaleDateString(),
-          repository: repo
-        })),
-        {
-          title: "Clonar repositório do GitHub",
-          placeHolder: "Pesquise e selecione um repositório público ou privado",
-          matchOnDescription: true,
-          matchOnDetail: true
-        }
-      );
-      if (!selected) return;
-
-      const parents = await vscode.window.showOpenDialog({
-        title: "Escolha onde salvar " + selected.repository.name,
-        canSelectFiles: false,
-        canSelectFolders: true,
-        canSelectMany: false,
-        openLabel: "Clonar aqui"
-      });
-      if (!parents?.[0]) return;
-
-      const destination = path.join(parents[0].fsPath, selected.repository.name);
       try {
-        await access(destination);
-        void vscode.window.showWarningMessage("Já existe uma pasta com esse nome no local selecionado.");
-        return;
+        const result = await runCommand("git", ["clone", "--progress", selected.repository.clone_url, destination], parents[0].fsPath, gitEnv);
+        output.appendLine(result || "Clone concluído.");
+        output.appendLine("Repositório: " + selected.repository.full_name);
+        output.show(true);
+        const open = await vscode.window.showInformationMessage("Repositório clonado com sucesso.", "Abrir projeto");
+        if (open === "Abrir projeto") {
+          await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(destination), false);
+        }
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-          throw error;
-        }
+        const detail = error instanceof Error ? error.message : String(error);
+        output.appendLine("Falha no clone: " + detail);
+        output.show(true);
+        void vscode.window.showErrorMessage("Não foi possível clonar o repositório: " + detail);
       }
-
-      const confirm = await vscode.window.showWarningMessage(
-        "Clonar " + selected.repository.full_name + (selected.repository.private ? " (privado)" : " (público)") + " para " + destination + "?",
-        { modal: true },
-        "Clonar repositório"
-      );
-      if (confirm !== "Clonar repositório") return;
-
-      const basic = Buffer.from("x-access-token:" + session.accessToken, "utf8").toString("base64");
-      const gitEnv: NodeJS.ProcessEnv = selected.repository.private
-        ? {
-            GIT_CONFIG_COUNT: "1",
-            GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
-            GIT_CONFIG_VALUE_0: "AUTHORIZATION: basic " + basic,
-            GIT_TERMINAL_PROMPT: "0"
-          }
-        : { GIT_TERMINAL_PROMPT: "0" };
-
-      await vscode.window.withProgress({
-        location: vscode.ProgressLocation.Notification,
-        title: "Clonando " + selected.repository.full_name + "...",
-        cancellable: false
-      }, async () => {
-        try {
-          const result = await runCommand("git", ["clone", "--progress", selected.repository.clone_url, destination], parents[0].fsPath, gitEnv);
-          output.appendLine(result || "Clone concluído.");
-          output.appendLine("Repositório: " + selected.repository.full_name);
-          output.show(true);
-          const open = await vscode.window.showInformationMessage("Repositório clonado com sucesso.", "Abrir projeto");
-          if (open === "Abrir projeto") {
-            await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(destination), false);
-          }
-        } catch (error) {
-          const detail = error instanceof Error ? error.message : String(error);
-          output.appendLine("Falha no clone: " + detail);
-          output.show(true);
-          void vscode.window.showErrorMessage("Não foi possível clonar o repositório: " + detail);
-        }
-      });
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
