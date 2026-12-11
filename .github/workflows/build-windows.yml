@@ -1,0 +1,75 @@
+name: Build Vibe Studio for Windows
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'distribution/**'
+      - 'extensions/**'
+      - 'assets/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Vibe Studio
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up pnpm
+        shell: pwsh
+        run: npm install --global pnpm@12.16.0
+
+      - name: Build Code - OSS with Vibe Studio branding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $root = $env:GITHUB_WORKSPACE
+          $version = (Get-Content "$root/distribution/code-oss-version" -Raw).Trim()
+          $work = "$root/.build/code-oss"
+          New-Item -ItemType Directory -Force "$root/.build" | Out-Null
+          git clone --depth 1 --branch $version https://github.com/microsoft/vscode.git $work
+
+          $env:VIBE_STUDIO_ROOT = $root
+          node -e "const fs=require('fs'); const p=process.env.VIBE_STUDIO_ROOT; const f=p+'/.build/code-oss/product.json'; const a=JSON.parse(fs.readFileSync(f)); const b=JSON.parse(fs.readFileSync(p+'/distribution/product.json')); fs.writeFileSync(f,JSON.stringify({...a,...b},null,2)+'\n');"
+
+          Push-Location "$root/extensions/vibe-studio-tools"
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+          npm run compile
+          Pop-Location
+
+          Push-Location $work
+          pnpm install --frozen-lockfile
+          pnpm run gulp vscode-win32-x64
+          Pop-Location
+
+          $app = "$root/.build/VSCode-win32-x64"
+          if (!(Test-Path $app)) { throw "Build output not found: $app" }
+          $extension = "$app/resources/app/extensions/vibe-studio-tools"
+          New-Item -ItemType Directory -Force $extension | Out-Null
+          Copy-Item "$root/extensions/vibe-studio-tools/package.json" $extension
+          Copy-Item "$root/extensions/vibe-studio-tools/README.md" $extension
+          Copy-Item "$root/extensions/vibe-studio-tools/out" $extension -Recurse
+
+          $dist = "$root/dist"
+          New-Item -ItemType Directory -Force $dist | Out-Null
+          Compress-Archive -Path "$app/*" -DestinationPath "$dist/Vibe-Studio-win-x64.zip" -Force
+
+      - name: Upload Windows x64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibe-studio-windows-x64
+          path: dist/Vibe-Studio-win-x64.zip
+          if-no-files-found: error
+          retention-days: 7
