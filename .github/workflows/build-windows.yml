@@ -9,6 +9,7 @@ on:
       - '.gitignore'
       - 'extensions/**'
       - 'scripts/**'
+      - 'packaging/**'
       - 'assets/**'
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
