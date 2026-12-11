@@ -1,0 +1,46 @@
+{
+  "name": "vibe-studio-tools",
+  "displayName": "Ferramentas do Vibe Studio",
+  "description": "Integração do Vibe Studio com criação de projetos .NET e ferramentas do ambiente.",
+  "version": "0.1.0",
+  "publisher": "felipesansi",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "vibeStudio.createDotnetProject",
+        "title": "Vibe Studio: Criar projeto .NET"
+      },
+      {
+        "command": "vibeStudio.checkDotnet",
+        "title": "Vibe Studio: Verificar SDKs .NET instalados"
+      }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "workbench.explorer.fileView",
+        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\nAbra uma pasta ou clone um repositório para começar."
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.7.0"
+  }
+}
