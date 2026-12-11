@@ -8,6 +8,7 @@ on:
       - '.gitignore'
       - 'extensions/**'
       - 'distribution/**'
+      - 'packaging/**'
       - '.github/workflows/vibe-studio-extension.yml'
 
 concurrency:
