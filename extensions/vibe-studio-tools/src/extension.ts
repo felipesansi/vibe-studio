@@ -73,28 +73,52 @@ async function checkDotnet(): Promise<void> {
 }
 
 async function chooseTargetFramework(): Promise<string | undefined> {
-  let sdks: string[];
+  let sdks: string[] = [];
   try {
     sdks = await getDotnetSdks();
   } catch {
-    void vscode.window.showErrorMessage("O SDK .NET não foi encontrado. Instale o .NET 10 ou 11 antes de criar um projeto.");
-    return undefined;
+    // Exibe as duas versões suportadas mesmo quando o SDK ainda não está instalado.
   }
-  const majors = [...new Set(sdks.map(line => Number(line.split(".")[0])).filter(n => n >= 10 && n <= 11))].sort((a, b) => b - a);
-  if (majors.length === 0) {
-    void vscode.window.showErrorMessage("É necessário instalar o SDK .NET 10 ou 11 para criar projetos com o Vibe Studio.");
-    return undefined;
-  }
-  const choices = majors.map(major => ({
-    label: " .NET " + major,
-    description: "Target framework net" + major + ".0",
-    value: "net" + major + ".0"
-  }));
+
+  const installedMajors = new Set(
+    sdks.map(line => Number(line.split(".")[0])).filter(n => n === 10 || n === 11)
+  );
+  const choices = ([11, 10] as const).map(major => {
+    const installed = installedMajors.has(major);
+    return {
+      label: ".NET " + major,
+      description: installed
+        ? "SDK instalado · Target framework net" + major + ".0"
+        : "SDK não detectado · será necessário instalar",
+      detail: "net" + major + ".0",
+      value: "net" + major + ".0",
+      installed
+    };
+  });
+
   const selected = await vscode.window.showQuickPick(choices, {
     title: "Framework de destino",
-    placeHolder: "Selecione a versão do .NET"
+    placeHolder: "Selecione .NET 11 ou .NET 10"
   });
-  return selected?.value;
+  if (!selected) return undefined;
+
+  if (!selected.installed) {
+    const action = await vscode.window.showWarningMessage(
+      "O SDK " + selected.label + " não está instalado. Instale-o antes de criar o projeto com " + selected.value + ".",
+      "Baixar SDK",
+      "Cancelar"
+    );
+    if (action === "Baixar SDK") {
+      await vscode.env.openExternal(vscode.Uri.parse(
+        selected.value === "net11.0"
+          ? "https://dotnet.microsoft.com/download/dotnet/11.0"
+          : "https://dotnet.microsoft.com/download/dotnet/10.0"
+      ));
+    }
+    return undefined;
+  }
+
+  return selected.value;
 }
 
 async function createDotnetProject(): Promise<void> {
