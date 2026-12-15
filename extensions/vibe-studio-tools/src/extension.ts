@@ -748,7 +748,7 @@ class SolutionExplorerNode extends vscode.TreeItem {
 }
 
 class SolutionExplorerProvider implements vscode.TreeDataProvider<SolutionExplorerNode> {
-  private readonly changeEmitter = new vscode.EventEmitter<SolutionExplorerNode | undefined | void>();
+  private readonly changeEmitter = new vscode.EventEmitter<SolutionExplorerNode | undefined | null | void>();
   readonly onDidChangeTreeData = this.changeEmitter.event;
 
   refresh(): void {
