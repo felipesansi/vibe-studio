@@ -501,7 +501,6 @@ ApplicationWindow {
                 }
 
                 ColumnLayout {
-                ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 54
                     spacing: 14
@@ -609,6 +608,7 @@ ApplicationWindow {
                     }
                 }
 
+                ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 26
                     spacing: 14
