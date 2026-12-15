@@ -7,6 +7,7 @@ Extensão integrada à distribuição Vibe Studio baseada em Code - OSS.
 - Página inicial própria do Vibe Studio, aberta automaticamente quando não há projeto carregado.
 - Tema **Vibe Studio 2026 Dark**, com superfícies escuras, acento azul, abas, Activity Bar, painéis e barra de status coordenados.
 - Tema de ícones próprio para arquivos, pastas, C#, projetos e soluções.
+- Activity Bar própria do Vibe Studio com Explorador de Soluções, listando arquivos `.sln`, `.slnx`, `.csproj`, `.fsproj` e `.vbproj` por workspace.
 - Editor configurado com minimapa, realce de pares, sticky scroll e guias de indentação.
 - Ações de Scaffold e tarefas .NET no menu de contexto de arquivos `.csproj`.
 - Autenticação GitHub pelo provedor de autenticação do editor.
