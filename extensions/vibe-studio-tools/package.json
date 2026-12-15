@@ -1,8 +1,8 @@
 {
   "name": "vibe-studio-tools",
   "displayName": "Ferramentas do Vibe Studio",
-  "description": "Integração do Vibe Studio com criação de projetos .NET e ferramentas do ambiente.",
-  "version": "0.1.0",
+  "description": "Integração do Vibe Studio com projetos .NET, GitHub e ferramentas do ambiente.",
+  "version": "0.2.0",
   "publisher": "felipesansi",
   "license": "MIT",
   "engines": {
@@ -71,7 +71,22 @@
     ],
     "configurationDefaults": {
       "workbench.startupEditor": "none",
-      "workbench.colorTheme": "Default Dark Modern"
+      "workbench.colorTheme": "Vibe Studio 2026 Dark",
+      "workbench.iconTheme": "vibe-studio-file-icons",
+      "workbench.editor.enablePreview": false,
+      "workbench.tree.indent": 16,
+      "workbench.tree.renderIndentGuides": "always",
+      "editor.fontSize": 13,
+      "editor.lineHeight": 22,
+      "editor.minimap.enabled": true,
+      "editor.bracketPairColorization.enabled": true,
+      "editor.guides.bracketPairs": true,
+      "editor.stickyScroll.enabled": true,
+      "editor.renderWhitespace": "selection",
+      "editor.smoothScrolling": true,
+      "explorer.compactFolders": false,
+      "terminal.integrated.fontSize": 12,
+      "window.commandCenter": true
     },
     "configuration": {
       "title": "Vibe Studio",
@@ -89,6 +104,51 @@
           "description": "Identificador do modelo disponibilizado pelo provedor configurado."
         }
       }
+    },
+    "themes": [
+      {
+        "label": "Vibe Studio 2026 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/vibe-studio-2026-dark-color-theme.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "vibe-studio-file-icons",
+        "label": "Vibe Studio File Icons",
+        "path": "./themes/vibe-studio-file-icon-theme.json"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "vibeStudio.openDotnetScaffold",
+          "when": "resourceExtname == .csproj",
+          "group": "vibeStudio@1"
+        },
+        {
+          "command": "vibeStudio.dotnetTask",
+          "when": "resourceExtname == .csproj",
+          "group": "vibeStudio@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "vibeStudio.createDotnetProject"
+        },
+        {
+          "command": "vibeStudio.cloneRepository"
+        },
+        {
+          "command": "vibeStudio.dotnetTask"
+        },
+        {
+          "command": "vibeStudio.openDotnetScaffold"
+        },
+        {
+          "command": "vibeStudio.askAi"
+        }
+      ]
     }
   },
   "scripts": {
