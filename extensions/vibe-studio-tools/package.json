@@ -57,12 +57,16 @@
       {
         "command": "vibeStudio.openWelcomePage",
         "title": "Vibe Studio: Abrir página inicial"
+      },
+      {
+        "command": "vibeStudio.openDotnetScaffold",
+        "title": "Vibe Studio: Scaffold C# / .NET"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
-        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)"
+        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)\n\n[ Scaffold C# / .NET ](command:vibeStudio.openDotnetScaffold)"
       }
     ],
     "configurationDefaults": {
