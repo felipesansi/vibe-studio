@@ -56,7 +56,12 @@ jobs:
               }
             }
           }
-          console.log('Manifesto, tema escuro e ícones validados.');
+          const activityIcon = manifest.contributes.viewsContainers.activitybar[0].icon;
+          if (!fs.existsSync(activityIcon)) throw new Error('Ícone da Activity Bar ausente: ' + activityIcon);
+          if (!manifest.contributes.views.vibeStudio.some(view => view.id === 'vibeStudio.solutionExplorer')) {
+            throw new Error('Explorador de Soluções não registrado.');
+          }
+          console.log('Manifesto, tema escuro, ícones e Explorador de Soluções validados.');
           NODE
           grep -F 'cp -R "${ROOT}/extensions/vibe-studio-tools/themes" "${EXTENSION_DIR}/themes"' ../../scripts/build-code-oss.sh
           grep -F -- '--accent:#4c9aff' src/extension.ts
