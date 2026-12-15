@@ -68,6 +68,53 @@ QString FileService::chooseFolder()
     return QFileDialog::getExistingDirectory(nullptr, tr("Abrir pasta do projeto"));
 }
 
+QStringList FileService::recentProjects() const
+{
+    QSettings settings;
+    const QStringList stored = settings.value(QStringLiteral("projects/recent")).toStringList();
+    QStringList existing;
+    for (const QString &path : stored) {
+        const QFileInfo info(path);
+        if (info.isDir()) {
+            const QString canonical = info.canonicalFilePath();
+            if (!canonical.isEmpty() && !existing.contains(canonical))
+                existing.append(canonical);
+        }
+    }
+    return existing;
+}
+
+bool FileService::openProject(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.isDir())
+        return false;
+
+    const QString canonical = info.canonicalFilePath();
+    if (canonical.isEmpty())
+        return false;
+
+    QSettings settings;
+    QStringList projects = settings.value(QStringLiteral("projects/recent")).toStringList();
+    projects.removeAll(canonical);
+    projects.prepend(canonical);
+    while (projects.size() > 15)
+        projects.removeLast();
+
+    settings.setValue(QStringLiteral("projects/recent"), projects);
+    settings.sync();
+    return settings.status() == QSettings::NoError;
+}
+
+void FileService::removeRecentProject(const QString &path)
+{
+    QSettings settings;
+    QStringList projects = settings.value(QStringLiteral("projects/recent")).toStringList();
+    projects.removeAll(path);
+    settings.setValue(QStringLiteral("projects/recent"), projects);
+    settings.sync();
+}
+
 QString FileService::createDotnetProject(const QString &templateName)
 {
     bool accepted = false;
