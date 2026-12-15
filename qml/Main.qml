@@ -16,6 +16,8 @@ ApplicationWindow {
     property string projectDirectory: ""
     property string statusMessage: "Tudo pronto para começar"
     property bool showEditor: false
+    property bool showRecents: false
+    property var recentProjectsModel: []
     property string updateResult: ""
     property color accent: "#9b7bea"
     property color panel: "#202027"
@@ -23,12 +25,49 @@ ApplicationWindow {
     property color borderColor: "#383844"
     property color muted: "#aaa8b5"
 
+    function refreshRecentProjects() {
+        recentProjectsModel = fileService.recentProjects()
+    }
+
+    function openProjectDirectory(path) {
+        if (!path || !path.length)
+            return
+        if (!fileService.openProject(path)) {
+            statusMessage = "A pasta do projeto não está mais disponível: " + path
+            refreshRecentProjects()
+            return
+        }
+        projectDirectory = path
+        currentFile = ""
+        editor.text = ""
+        showRecents = false
+        showEditor = true
+        refreshRecentProjects()
+        statusMessage = "Projeto aberto: " + path
+    }
+
+    function selectProjectFolder() {
+        const path = fileService.chooseFolder()
+        if (path.length)
+            openProjectDirectory(path)
+    }
+
+    function closeProject() {
+        currentFile = ""
+        projectDirectory = ""
+        editor.text = ""
+        showEditor = false
+        showRecents = false
+        statusMessage = "Projeto fechado. Selecione um projeto para continuar."
+    }
+
     function openFile() {
         const result = fileService.openTextFile()
         const splitAt = result.indexOf("\u0000")
         if (splitAt >= 0) {
             currentFile = result.slice(0, splitAt)
             editor.text = result.slice(splitAt + 1)
+            showRecents = false
             showEditor = true
             statusMessage = "Arquivo aberto: " + currentFile
         }
@@ -94,8 +133,13 @@ ApplicationWindow {
             }
             Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 26; color: "#41404b"; Layout.leftMargin: 8; Layout.rightMargin: 4 }
             ToolButton {
-                text: "Início"
-                onClicked: showEditor = false
+                text: "Selecionar projeto"
+                onClicked: { showEditor = false; showRecents = false }
+                contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
+            }
+            ToolButton {
+                text: "Recentes"
+                onClicked: { showEditor = false; showRecents = true; refreshRecentProjects() }
                 contentItem: Text { text: parent.text; color: "#ded9e9"; font.pixelSize: 12; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter }
             }
             ToolButton {
@@ -152,7 +196,8 @@ ApplicationWindow {
                 }
                 Repeater {
                     model: [
-                        { label: "Página inicial", glyph: "⌂", page: "start" },
+                        { label: "Selecionar projeto", glyph: "⌂", page: "start" },
+                        { label: "Recentes", glyph: "◷", page: "recent" },
                         { label: "Abrir projeto ou pasta", glyph: "▣", page: "open" },
                         { label: "Clonar repositório Git", glyph: "⑂", page: "clone" }
                     ]
@@ -160,8 +205,8 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         height: 42
                         radius: 7
-                        color: (modelData.page === "start" && !showEditor) ? "#373044" : navMouse.containsMouse ? "#292832" : "transparent"
-                        border.color: (modelData.page === "start" && !showEditor) ? "#59477a" : "transparent"
+                        color: (((modelData.page === "start" && !showEditor && !showRecents) || (modelData.page === "recent" && showRecents))) ? "#373044" : navMouse.containsMouse ? "#292832" : "transparent"
+                        border.color: (((modelData.page === "start" && !showEditor && !showRecents) || (modelData.page === "recent" && showRecents))) ? "#59477a" : "transparent"
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 12
@@ -175,15 +220,18 @@ ApplicationWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             onClicked: {
-                                if (modelData.page === "start") showEditor = false
-                                else if (modelData.page === "open") {
-                                    projectDirectory = fileService.chooseFolder()
-                                    if (projectDirectory.length) {
-                                        statusMessage = "Pasta selecionada: " + projectDirectory
-                                        showEditor = true
-                                    }
+                                if (modelData.page === "start") {
+                                    showEditor = false
+                                    showRecents = false
+                                } else if (modelData.page === "recent") {
+                                    showEditor = false
+                                    showRecents = true
+                                    refreshRecentProjects()
+                                } else if (modelData.page === "open") {
+                                    selectProjectFolder()
                                 } else {
                                     statusMessage = fileService.cloneRepository()
+                                    refreshRecentProjects()
                                 }
                             }
                         }
@@ -221,7 +269,7 @@ ApplicationWindow {
 
             StackLayout {
                 anchors.fill: parent
-                currentIndex: showEditor ? 1 : 0
+                currentIndex: showEditor ? 2 : (showRecents ? 1 : 0)
 
                 Flickable {
                     clip: true
@@ -358,11 +406,7 @@ ApplicationWindow {
                                         Layout.preferredWidth: 140
                                         Layout.preferredHeight: 32
                                         onClicked: {
-                                            projectDirectory = fileService.chooseFolder()
-                                            if (projectDirectory.length) {
-                                                statusMessage = "Pasta selecionada: " + projectDirectory
-                                                showEditor = true
-                                            }
+                                            selectProjectFolder()
                                         }
                                     }
                                 }
@@ -420,7 +464,7 @@ ApplicationWindow {
                         }
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 62
+                            Layout.preferredHeight: 72
                             Layout.topMargin: 12
                             radius: 8
                             color: "#202027"
@@ -434,8 +478,22 @@ ApplicationWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 2
-                                    Label { text: "Nenhum projeto recente"; color: "#d5d1dd"; font.pixelSize: 12 }
-                                    Label { text: "Os projetos abertos aparecerão aqui."; color: "#777482"; font.pixelSize: 10 }
+                                    Label {
+                                        text: recentProjectsModel.length ? recentProjectsModel.length + " projeto(s) no histórico" : "Nenhum projeto recente"
+                                        color: "#d5d1dd"
+                                        font.pixelSize: 12
+                                    }
+                                    Label {
+                                        text: recentProjectsModel.length ? "Abra a página Recentes para continuar de onde parou." : "Os projetos abertos aparecerão aqui."
+                                        color: "#777482"
+                                        font.pixelSize: 10
+                                    }
+                                }
+                                QuietButton {
+                                    text: "Ver recentes"
+                                    Layout.preferredWidth: 112
+                                    Layout.preferredHeight: 32
+                                    onClicked: { showRecents = true; refreshRecentProjects() }
                                 }
                             }
                         }
@@ -443,13 +501,121 @@ ApplicationWindow {
                 }
 
                 ColumnLayout {
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 54
+                    spacing: 14
+                    Label {
+                        text: "PROJETOS RECENTES"
+                        color: "#b99cf1"
+                        font.pixelSize: 10
+                        font.bold: true
+                        font.letterSpacing: 1.8
+                    }
+                    Label {
+                        text: "Continue de onde você parou"
+                        color: "#f3f0f8"
+                        font.pixelSize: 28
+                        font.weight: Font.DemiBold
+                    }
+                    Label {
+                        text: "Os projetos abertos ficam salvos neste computador e aparecem aqui na próxima execução."
+                        color: "#aaa7b4"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 10
+                    }
+                    ListView {
+                        id: recentProjectsList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 8
+                        model: recentProjectsModel
+                        delegate: Rectangle {
+                            required property string modelData
+                            width: recentProjectsList.width
+                            height: 76
+                            radius: 9
+                            color: "#22222a"
+                            border.color: "#3b3945"
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 14
+                                spacing: 12
+                                Label { text: "▣"; color: "#9ed6ba"; font.pixelSize: 22 }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 3
+                                    Label {
+                                        text: modelData.substring(modelData.lastIndexOf("/") + 1)
+                                        color: "#f0edf5"
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                    }
+                                    Label {
+                                        text: modelData
+                                        color: "#858291"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                QuietButton {
+                                    text: "Abrir"
+                                    Layout.preferredWidth: 78
+                                    Layout.preferredHeight: 32
+                                    onClicked: openProjectDirectory(modelData)
+                                }
+                                QuietButton {
+                                    text: "Remover"
+                                    Layout.preferredWidth: 84
+                                    Layout.preferredHeight: 32
+                                    onClicked: {
+                                        fileService.removeRecentProject(modelData)
+                                        refreshRecentProjects()
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            anchors.centerIn: parent
+                            visible: recentProjectsModel.length === 0
+                            text: "Nenhum projeto recente. Abra uma pasta para adicioná-la ao histórico."
+                            color: "#858291"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                            width: parent.width * 0.75
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        QuietButton {
+                            text: "Selecionar outro projeto"
+                            Layout.preferredWidth: 190
+                            Layout.preferredHeight: 36
+                            onClicked: { showRecents = false; selectProjectFolder() }
+                        }
+                        Item { Layout.fillWidth: true }
+                        QuietButton {
+                            text: "Voltar ao início"
+                            Layout.preferredWidth: 130
+                            Layout.preferredHeight: 36
+                            onClicked: showRecents = false
+                        }
+                    }
+                }
+
                     anchors.fill: parent
                     anchors.margins: 26
                     spacing: 14
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: currentFile.length ? currentFile : projectDirectory; color: "#f3f0f7"; font.pixelSize: 17; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
-                        QuietButton { text: "Voltar ao início"; onClicked: showEditor = false }
+                        QuietButton { text: "Fechar projeto"; onClicked: closeProject() }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -514,7 +680,10 @@ ApplicationWindow {
         MenuItem { text: "Biblioteca de classes"; onTriggered: statusMessage = fileService.createDotnetProject("classlib") }
     }
 
-    Component.onCompleted: fileService.checkForUpdates()
+    Component.onCompleted: {
+        refreshRecentProjects()
+        fileService.checkForUpdates()
+    }
 
     footer: Rectangle {
         height: 28
