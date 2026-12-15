@@ -375,6 +375,94 @@ async function findCsharpTools(): Promise<void> {
 }
 
 
+async function getScaffoldProject(): Promise<vscode.Uri | undefined> {
+  const projects = await vscode.workspace.findFiles("**/*.csproj", "**/{bin,obj,node_modules}/**", 100);
+  if (!projects.length) { void vscode.window.showWarningMessage("Nenhum projeto .csproj foi encontrado. Abra uma pasta de projeto .NET."); return undefined; }
+  if (projects.length === 1) return projects[0];
+  const selected = await vscode.window.showQuickPick(projects.map(uri => ({ label: vscode.workspace.asRelativePath(uri), uri })), { title: "Selecione o projeto .NET" });
+  return selected?.uri;
+}
+
+async function searchDotnetScaffold(): Promise<void> {
+  const uri = await getScaffoldProject(); if (!uri) return;
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Pesquisando Scaffold necessário...", cancellable: false }, async () => {
+    try {
+      const source = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("utf8");
+      const tfm = source.match(/<TargetFrameworks?>([^<]+)<\/TargetFrameworks?>/i)?.[1]?.trim() ?? "não identificado";
+      const tools = await runDotnet(["tool", "list", "--global"]).catch(() => "");
+      const toolInstalled = /dotnet-aspnet-codegenerator/i.test(tools);
+      const packageInstalled = /Microsoft\.VisualStudio\.Web\.CodeGeneration\.Design/i.test(source);
+      const sdks = await getDotnetSdks();
+      const templates = await runDotnet(["new", "list"]).catch(() => "");
+      const matches = templates.split(/\r?\n/).filter(line => /aspnet|mvc|webapi|razor|blazor/i.test(line)).slice(0, 12);
+      const report = ["Projeto: " + vscode.workspace.asRelativePath(uri), "Framework: " + tfm, "SDKs instalados: " + (sdks.join(", ") || "nenhum"), "Gerador dotnet-aspnet-codegenerator: " + (toolInstalled ? "instalado" : "ausente"), "Pacote Web.CodeGeneration.Design: " + (packageInstalled ? "instalado" : "ausente"), "Templates .NET encontrados:", ...(matches.length ? matches : ["nenhum template ASP.NET detectado"])].join("\n");
+      output.appendLine("=== Diagnóstico de Scaffold ===\n" + report); output.show(true);
+      const action = await vscode.window.showInformationMessage(report, ...(!toolInstalled || !packageInstalled ? ["Instalar dependências"] : ["Gerar Scaffold"]));
+      if (action === "Instalar dependências") await installDotnetScaffold();
+      else if (action === "Gerar Scaffold") await createDotnetScaffold();
+    } catch (error) { const detail = error instanceof Error ? error.message : String(error); void vscode.window.showErrorMessage("Falha ao pesquisar Scaffold: " + detail); }
+  });
+}
+
+async function installDotnetScaffold(): Promise<void> {
+  const uri = await getScaffoldProject(); if (!uri) return;
+  const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath; if (!folder) return;
+  const source = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("utf8");
+  const tfm = source.match(/<TargetFrameworks?>([^<]+)<\/TargetFrameworks?>/i)?.[1]?.trim() ?? "";
+  const major = Number(tfm.match(/net(\d+)/i)?.[1] ?? 0);
+  if (![10, 11].includes(major)) { void vscode.window.showWarningMessage("A instalação automática do Scaffold está configurada para .NET 10 e .NET 11. Framework detectado: " + (tfm || "não identificado")); return; }
+  const confirm = await vscode.window.showWarningMessage("Instalar o gerador ASP.NET Core e o pacote Web.CodeGeneration.Design " + major + ".x em " + vscode.workspace.asRelativePath(uri) + "?", { modal: true }, "Instalar");
+  if (confirm !== "Instalar") return;
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Instalando ferramentas de Scaffold...", cancellable: false }, async () => {
+    try {
+      const tools = await runDotnet(["tool", "list", "--global"]).catch(() => "");
+      const toolArgs = /dotnet-aspnet-codegenerator/i.test(tools) ? ["tool", "update", "--global", "dotnet-aspnet-codegenerator"] : ["tool", "install", "--global", "dotnet-aspnet-codegenerator"];
+      output.appendLine(await runDotnet(toolArgs, folder));
+      if (!/Microsoft\.VisualStudio\.Web\.CodeGeneration\.Design/i.test(source)) output.appendLine(await runDotnet(["add", uri.fsPath, "package", "Microsoft.VisualStudio.Web.CodeGeneration.Design", "--version", major + ".*"], folder));
+      output.show(true); void vscode.window.showInformationMessage("Dependências de Scaffold instaladas. Pesquise novamente para atualizar o diagnóstico.");
+    } catch (error) { const detail = error instanceof Error ? error.message : String(error); output.appendLine(detail); output.show(true); void vscode.window.showErrorMessage("Não foi possível instalar o Scaffold: " + detail); }
+  });
+}
+
+async function createDotnetScaffold(): Promise<void> {
+  const uri = await getScaffoldProject(); if (!uri) return;
+  const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath; if (!folder) return;
+  const kind = await vscode.window.showQuickPick([
+    { label: "Controller MVC + CRUD", value: "controller", description: "Controller e Views CRUD a partir de Model e DbContext" },
+    { label: "API Controller", value: "api", description: "Controller REST para ASP.NET Core Web API" },
+    { label: "Razor Page", value: "razorpage", description: "Páginas Razor com operações CRUD" },
+    { label: "ASP.NET Core Identity", value: "identity", description: "Páginas de Login, Registro e gerenciamento de conta" }
+  ], { title: "Gerar Scaffold C# / .NET" });
+  if (!kind) return;
+  let name = "";
+  if (kind.value !== "identity") { name = (await vscode.window.showInputBox({ title: "Nome do componente", value: kind.value === "razorpage" ? "Index" : "ProdutosController", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." })) ?? ""; if (!name) return; }
+  const model = (await vscode.window.showInputBox({ title: "Model (opcional)", prompt: "Ex.: Produto. Necessário para geração CRUD.", placeHolder: "Produto" })) ?? "";
+  const dbContext = (await vscode.window.showInputBox({ title: "DbContext (opcional)", prompt: kind.value === "identity" ? "Informe o DbContext obrigatório para Identity." : "Ex.: AppDbContext", placeHolder: "AppDbContext", validateInput: value => kind.value === "identity" && !value.trim() ? "DbContext é obrigatório para Identity." : undefined })) ?? "";
+  if (kind.value === "identity" && !dbContext) return;
+  const outputDir = (await vscode.window.showInputBox({ title: "Pasta de saída relativa ao projeto", value: kind.value === "razorpage" ? "Pages" : "Controllers" })) ?? "";
+  if (outputDir.startsWith("/") || outputDir.split(/[\\/]/).includes("..")) { void vscode.window.showWarningMessage("A pasta de saída deve permanecer dentro do projeto."); return; }
+  const args = ["aspnet-codegenerator"];
+  if (kind.value === "identity") args.push("identity", "-dc", dbContext, "--files", "Account.Login;Account.Register;Account.Logout;Account.Manage");
+  else { args.push(kind.value === "razorpage" ? "razorpage" : "controller", "-name", name, "-outDir", outputDir || (kind.value === "razorpage" ? "Pages" : "Controllers")); if (kind.value === "api") args.push("-api"); if (model) args.push("-m", model); if (dbContext) args.push("-dc", dbContext); if (kind.value === "controller" && model && dbContext) args.push("--useDefaultLayout", "--referenceScriptLibraries"); }
+  const confirm = await vscode.window.showWarningMessage("Gerar " + kind.label + " em " + vscode.workspace.asRelativePath(uri) + "?", { modal: true }, "Gerar");
+  if (confirm !== "Gerar") return;
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Gerando Scaffold .NET...", cancellable: false }, async () => {
+    try { output.appendLine(await runDotnet(args, folder)); output.show(true); await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer"); void vscode.window.showInformationMessage("Scaffold gerado com sucesso."); }
+    catch (error) { const detail = error instanceof Error ? error.message : String(error); output.appendLine(detail); output.show(true); void vscode.window.showErrorMessage("Falha ao gerar Scaffold. Verifique as dependências, o Model e o DbContext: " + detail); }
+  });
+}
+
+async function openDotnetScaffold(): Promise<void> {
+  const action = await vscode.window.showQuickPick([
+    { label: "Pesquisar Scaffold necessário", description: "Detectar projeto, SDK, templates e dependências", value: "search" },
+    { label: "Instalar dependências de Scaffold", description: "Instalar gerador ASP.NET Core e pacote NuGet", value: "install" },
+    { label: "Gerar Scaffold", description: "Criar Controller, API, Razor Page ou Identity", value: "generate" }
+  ], { title: "Vibe Studio — Scaffold C# / .NET" });
+  if (action?.value === "search") await searchDotnetScaffold();
+  else if (action?.value === "install") await installDotnetScaffold();
+  else if (action?.value === "generate") await createDotnetScaffold();
+}
+
 let welcomePanel: vscode.WebviewPanel | undefined;
 
 function openWelcomePage(): void {
@@ -434,6 +522,7 @@ footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--line);color:v
 <button class="card" data-command="workbench.action.files.openFolder"><span class="icon">▣</span><strong>Abrir projeto ou pasta</strong><span>Continue trabalhando em um projeto que já está no computador.</span></button>
 <button class="card" data-command="workbench.action.openRecent"><span class="icon">◷</span><strong>Projetos recentes</strong><span>Volte rapidamente aos diretórios e soluções usados recentemente.</span></button>
 <button class="card" data-command="vibeStudio.askAi"><span class="icon">✦</span><strong>Vibe AI</strong><span>Peça explicações, sugestões e ajuda com seu código.</span></button>
+<button class="card" data-command="vibeStudio.openDotnetScaffold"><span class="icon">⌘</span><strong>Scaffold C# / .NET</strong><span>Pesquise dependências e gere Controllers, APIs, Razor Pages e Identity.</span></button>
 <button class="card" data-command="vibeStudio.findCsharpTools"><span class="icon">C#</span><strong>Ferramentas C# e .NET</strong><span>Instale suporte de linguagem, Solution Explorer, NuGet e depuração.</span></button>
 </div>
 <div class="section">Configuração do ambiente</div>
@@ -467,6 +556,7 @@ document.querySelectorAll("[data-command]").forEach((button) => {
     "workbench.action.openRecent",
     "vibeStudio.askAi",
     "vibeStudio.findCsharpTools",
+    "vibeStudio.openDotnetScaffold",
     "vibeStudio.checkDotnet",
     "vibeStudio.openDotnetDownloads",
     "vibeStudio.installPortuguesePack",
@@ -643,6 +733,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.configureAi", configureAi),
     vscode.commands.registerCommand("vibeStudio.askAi", askAi),
     vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools),
+    vscode.commands.registerCommand("vibeStudio.openDotnetScaffold", openDotnetScaffold),
     vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack),
     vscode.commands.registerCommand("vibeStudio.openWelcomePage", openWelcomePage)
   );
