@@ -721,9 +721,94 @@ async function askAi(): Promise<void> {
   });
 }
 
+type SolutionExplorerNodeKind = "workspace" | "solutions" | "projects" | "solution" | "project";
+
+class SolutionExplorerNode extends vscode.TreeItem {
+  constructor(
+    label: string,
+    readonly kind: SolutionExplorerNodeKind,
+    readonly uri?: vscode.Uri
+  ) {
+    const expandable = kind === "workspace" || kind === "solutions" || kind === "projects";
+    super(label, expandable ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
+    this.contextValue = kind;
+    this.iconPath = new vscode.ThemeIcon(
+      kind === "workspace" ? "root-folder"
+        : kind === "solutions" ? "file-text"
+          : kind === "projects" ? "project"
+            : kind === "solution" ? "file-text"
+              : "symbol-class"
+    );
+    if (uri && (kind === "solution" || kind === "project")) {
+      this.resourceUri = uri;
+      this.description = vscode.workspace.asRelativePath(uri, false);
+      this.command = { command: "vscode.open", title: "Abrir", arguments: [uri] };
+    }
+  }
+}
+
+class SolutionExplorerProvider implements vscode.TreeDataProvider<SolutionExplorerNode> {
+  private readonly changeEmitter = new vscode.EventEmitter<SolutionExplorerNode | undefined | void>();
+  readonly onDidChangeTreeData = this.changeEmitter.event;
+
+  refresh(): void {
+    this.changeEmitter.fire();
+  }
+
+  getTreeItem(element: SolutionExplorerNode): vscode.TreeItem {
+    return element;
+  }
+
+  async getChildren(element?: SolutionExplorerNode): Promise<SolutionExplorerNode[]> {
+    if (!element) {
+      return (vscode.workspace.workspaceFolders ?? []).map(folder =>
+        new SolutionExplorerNode(folder.name, "workspace", folder.uri)
+      );
+    }
+
+    if (element.kind === "workspace" && element.uri) {
+      return [
+        new SolutionExplorerNode("Soluções", "solutions", element.uri),
+        new SolutionExplorerNode("Projetos", "projects", element.uri)
+      ];
+    }
+
+    if (!element.uri || (element.kind !== "solutions" && element.kind !== "projects")) {
+      return [];
+    }
+
+    const patterns = element.kind === "solutions"
+      ? ["**/*.sln", "**/*.slnx"]
+      : ["**/*.csproj", "**/*.fsproj", "**/*.vbproj"];
+    const matches = await Promise.all(patterns.map(pattern =>
+      vscode.workspace.findFiles(
+        new vscode.RelativePattern(element.uri!, pattern),
+        "**/{bin,obj,node_modules}/**",
+        200
+      )
+    ));
+    return matches.flat()
+      .sort((left, right) => left.fsPath.localeCompare(right.fsPath))
+      .map(uri => new SolutionExplorerNode(
+        path.basename(uri.fsPath),
+        element.kind === "solutions" ? "solution" : "project",
+        uri
+      ));
+  }
+
+  dispose(): void {
+    this.changeEmitter.dispose();
+  }
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   extensionContext = context;
+  const solutionExplorer = new SolutionExplorerProvider();
   context.subscriptions.push(
+    solutionExplorer,
+    vscode.window.registerTreeDataProvider("vibeStudio.solutionExplorer", solutionExplorer),
+    vscode.commands.registerCommand("vibeStudio.refreshSolutionExplorer", () => solutionExplorer.refresh()),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => solutionExplorer.refresh()),
     output,
     vscode.commands.registerCommand("vibeStudio.createDotnetProject", createDotnetProject),
     vscode.commands.registerCommand("vibeStudio.checkDotnet", checkDotnet),
