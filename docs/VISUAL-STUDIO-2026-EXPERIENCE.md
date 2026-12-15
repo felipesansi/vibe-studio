@@ -10,13 +10,13 @@ Esta etapa aproxima a apresentação do Vibe Studio da linguagem visual da IDE V
 - Ícones próprios para arquivos, pastas, C# e soluções.
 - Editor configurado com minimapa, guias de pares, sticky scroll, fonte compacta e abas persistentes.
 - Explorer com pastas não compactadas e guias de indentação para leitura de soluções.
-- Ações do Vibe Studio no menu de contexto de arquivos .csproj.
+- Activity Bar própria com Explorador de Soluções e agrupamento por solução/projeto.\n- Ações do Vibe Studio no menu de contexto de arquivos .csproj.
 
 ## Mapeamento de experiência
 
 | Visual Studio 2026 | Vibe Studio |
 | --- | --- |
-| Solution Explorer | Explorer do Code - OSS + arquivos de solução/projeto |
+| Solution Explorer | Activity Bar própria + árvore de arquivos `.sln`, `.slnx` e projetos .NET |
 | Editor e abas | Editor Monaco do Code - OSS |
 | Error List / Output | Painel Problems / Output |
 | Terminal | Terminal integrado |
