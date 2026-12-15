@@ -4,14 +4,17 @@ Extensão integrada à distribuição Vibe Studio baseada em Code - OSS.
 
 ## Recursos
 
-- Página inicial própria do Vibe Studio, aberta automaticamente quando não há projeto carregado, com atalhos para GitHub, projetos .NET, projetos recentes, IA e configurações.
-
-- Ações iniciais no Explorer para clonar, criar projetos e verificar o .NET.
+- Página inicial própria do Vibe Studio, aberta automaticamente quando não há projeto carregado.
+- Tema **Vibe Studio 2026 Dark**, com superfícies escuras, acento azul, abas, Activity Bar, painéis e barra de status coordenados.
+- Tema de ícones próprio para arquivos, pastas, C#, projetos e soluções.
+- Activity Bar própria do Vibe Studio com Explorador de Soluções, listando arquivos `.sln`, `.slnx`, `.csproj`, `.fsproj` e `.vbproj` por workspace.
+- Editor configurado com minimapa, realce de pares, sticky scroll e guias de indentação.
+- Ações de Scaffold e tarefas .NET no menu de contexto de arquivos `.csproj`.
 - Autenticação GitHub pelo provedor de autenticação do editor.
 - Lista de repositórios públicos e privados disponíveis para a conta autenticada.
 - Clone sem inserir URL manualmente e sem gravar o token em arquivo.
 - Assistente de projetos .NET Console, ASP.NET Core MVC, Web API, Blazor, Worker, Class Library e xUnit.
-- Seleção de target framework com base nos SDKs instalados (.NET 9, 10 ou 11).
+- Seleção de target framework com base nos SDKs instalados (.NET 10 e .NET 11).
 - Atalhos para restaurar, compilar, testar e executar projetos no terminal integrado.
 - Vibe AI configurável com endpoint compatível com OpenAI Chat Completions.
 - Chave do Vibe AI armazenada no SecretStorage do editor, nunca nas configurações de texto.
@@ -36,9 +39,8 @@ npm install
 npm run compile
 ```
 
+## Identidade visual
 
-### Scaffold C# / .NET
-- Assistente integrado com pesquisa dos requisitos do projeto, SDKs, templates e dependências de geração.
-- Instalação assistida do `dotnet-aspnet-codegenerator` e do pacote `Microsoft.VisualStudio.Web.CodeGeneration.Design` compatível com .NET 10/11.
-- Geração de Controllers MVC/CRUD, API Controllers, Razor Pages e páginas ASP.NET Core Identity.
-- Execução com argumentos separados e confirmação antes de alterar o projeto.
+A distribuição ativa o tema **Vibe Studio 2026 Dark** e o tema de ícones **Vibe Studio File Icons** por padrão. As cores e ícones são recursos originais do Vibe Studio, inspirados na organização visual de IDEs modernas. Eles não incluem assets proprietários da Microsoft.
+
+Para alterar o tema, abra **Preferências → Tema de Cores**. Para alterar os ícones, abra **Preferências → Tema de Ícones de Arquivo**.

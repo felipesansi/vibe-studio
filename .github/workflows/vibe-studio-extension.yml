@@ -33,6 +33,39 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('distribution/product.json', 'utf8'))"
           test "$(tr -d '[:space:]' < distribution/code-oss-version)" = "1.150.0"
 
+      - name: Validate Vibe Studio theme assets
+        working-directory: extensions/vibe-studio-tools
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const theme = manifest.contributes.themes.find(item => item.label === manifest.contributes.configurationDefaults['workbench.colorTheme']);
+          const icons = manifest.contributes.iconThemes.find(item => item.id === manifest.contributes.configurationDefaults['workbench.iconTheme']);
+          if (!theme || !icons) throw new Error('Tema padrão não está declarado no manifesto.');
+          for (const item of [theme, icons]) {
+            const file = path.resolve(item.path);
+            if (!fs.existsSync(file)) throw new Error('Asset ausente: ' + item.path);
+            const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (item === theme && (!data.name || data.type !== 'dark' || !data.colors)) throw new Error('Tema de cores inválido.');
+            if (item === icons) {
+              for (const definition of Object.values(data.iconDefinitions || {})) {
+                if (definition.iconPath && !fs.existsSync(path.resolve(path.dirname(file), definition.iconPath))) {
+                  throw new Error('Ícone ausente: ' + definition.iconPath);
+                }
+              }
+            }
+          }
+          const activityIcon = manifest.contributes.viewsContainers.activitybar[0].icon;
+          if (!fs.existsSync(activityIcon)) throw new Error('Ícone da Activity Bar ausente: ' + activityIcon);
+          if (!manifest.contributes.views.vibeStudio.some(view => view.id === 'vibeStudio.solutionExplorer')) {
+            throw new Error('Explorador de Soluções não registrado.');
+          }
+          console.log('Manifesto, tema escuro, ícones e Explorador de Soluções validados.');
+          NODE
+          grep -F 'cp -R "${ROOT}/extensions/vibe-studio-tools/themes" "${EXTENSION_DIR}/themes"' ../../scripts/build-code-oss.sh
+          grep -F -- '--accent:#4c9aff' src/extension.ts
+
       - name: Install extension dependencies
         working-directory: extensions/vibe-studio-tools
         run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund

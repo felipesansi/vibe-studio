@@ -1,8 +1,8 @@
 {
   "name": "vibe-studio-tools",
   "displayName": "Ferramentas do Vibe Studio",
-  "description": "Integração do Vibe Studio com criação de projetos .NET e ferramentas do ambiente.",
-  "version": "0.1.0",
+  "description": "Integração do Vibe Studio com projetos .NET, GitHub e ferramentas do ambiente.",
+  "version": "0.2.0",
   "publisher": "felipesansi",
   "license": "MIT",
   "engines": {
@@ -61,17 +61,40 @@
       {
         "command": "vibeStudio.openDotnetScaffold",
         "title": "Vibe Studio: Scaffold C# / .NET"
+      },
+      {
+        "command": "vibeStudio.refreshSolutionExplorer",
+        "title": "Vibe Studio: Atualizar Explorador de Soluções"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
         "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)\n\n[ Scaffold C# / .NET ](command:vibeStudio.openDotnetScaffold)"
+      },
+      {
+        "view": "vibeStudio.solutionExplorer",
+        "contents": "**Explorador de Soluções**\n\nAbra uma pasta ou solução para listar arquivos `.sln`, `.slnx` e projetos `.csproj`.\n\n[ Abrir pasta ](command:workbench.action.files.openFolder)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Atualizar ](command:vibeStudio.refreshSolutionExplorer)"
       }
     ],
     "configurationDefaults": {
       "workbench.startupEditor": "none",
-      "workbench.colorTheme": "Default Dark Modern"
+      "workbench.colorTheme": "Vibe Studio 2026 Dark",
+      "workbench.iconTheme": "vibe-studio-file-icons",
+      "workbench.editor.enablePreview": false,
+      "workbench.tree.indent": 16,
+      "workbench.tree.renderIndentGuides": "always",
+      "editor.fontSize": 13,
+      "editor.lineHeight": 22,
+      "editor.minimap.enabled": true,
+      "editor.bracketPairColorization.enabled": true,
+      "editor.guides.bracketPairs": true,
+      "editor.stickyScroll.enabled": true,
+      "editor.renderWhitespace": "selection",
+      "editor.smoothScrolling": true,
+      "explorer.compactFolders": false,
+      "terminal.integrated.fontSize": 12,
+      "window.commandCenter": true
     },
     "configuration": {
       "title": "Vibe Studio",
@@ -89,6 +112,75 @@
           "description": "Identificador do modelo disponibilizado pelo provedor configurado."
         }
       }
+    },
+    "themes": [
+      {
+        "label": "Vibe Studio 2026 Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/vibe-studio-2026-dark-color-theme.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "vibe-studio-file-icons",
+        "label": "Vibe Studio File Icons",
+        "path": "./themes/vibe-studio-file-icon-theme.json"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "vibeStudio.openDotnetScaffold",
+          "when": "resourceExtname == .csproj",
+          "group": "vibeStudio@1"
+        },
+        {
+          "command": "vibeStudio.dotnetTask",
+          "when": "resourceExtname == .csproj",
+          "group": "vibeStudio@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "vibeStudio.createDotnetProject"
+        },
+        {
+          "command": "vibeStudio.cloneRepository"
+        },
+        {
+          "command": "vibeStudio.dotnetTask"
+        },
+        {
+          "command": "vibeStudio.openDotnetScaffold"
+        },
+        {
+          "command": "vibeStudio.askAi"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "vibeStudio.refreshSolutionExplorer",
+          "when": "view == vibeStudio.solutionExplorer",
+          "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vibeStudio",
+          "title": "Vibe Studio",
+          "icon": "./media/vibe-studio-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "vibeStudio": [
+        {
+          "id": "vibeStudio.solutionExplorer",
+          "name": "Explorador de Soluções"
+        }
+      ]
     }
   },
   "scripts": {

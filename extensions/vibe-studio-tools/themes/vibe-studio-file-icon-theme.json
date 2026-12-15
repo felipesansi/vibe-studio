@@ -1,0 +1,39 @@
+{
+  "iconDefinitions": {
+    "_file": {
+      "iconPath": "../media/icons/file.svg"
+    },
+    "_folder": {
+      "iconPath": "../media/icons/folder.svg"
+    },
+    "_folderOpen": {
+      "iconPath": "../media/icons/folder-open.svg"
+    },
+    "_csharp": {
+      "iconPath": "../media/icons/csharp.svg"
+    },
+    "_solution": {
+      "iconPath": "../media/icons/solution.svg"
+    }
+  },
+  "file": "_file",
+  "folder": "_folder",
+  "folderExpanded": "_folderOpen",
+  "fileExtensions": {
+    "cs": "_csharp",
+    "csx": "_csharp",
+    "csproj": "_csharp",
+    "sln": "_solution",
+    "slnx": "_solution",
+    "json": "_file",
+    "md": "_file",
+    "ts": "_file",
+    "tsx": "_file",
+    "qml": "_file",
+    "cpp": "_file",
+    "h": "_file"
+  },
+  "languageIds": {
+    "csharp": "_csharp"
+  }
+}

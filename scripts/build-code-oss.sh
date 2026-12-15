@@ -94,6 +94,7 @@ cp "${ROOT}/extensions/vibe-studio-tools/package.json" "${EXTENSION_DIR}/"
 cp "${ROOT}/extensions/vibe-studio-tools/README.md" "${EXTENSION_DIR}/"
 cp -R "${ROOT}/extensions/vibe-studio-tools/out" "${EXTENSION_DIR}/out"
 cp -R "${ROOT}/extensions/vibe-studio-tools/media" "${EXTENSION_DIR}/media"
+cp -R "${ROOT}/extensions/vibe-studio-tools/themes" "${EXTENSION_DIR}/themes"
 cp "${ROOT}/docs/LEGAL-NOTICES.md" "${APP_DIR}/VIBE-STUDIO-NOTICES.md"
 
 echo "Extensão Ferramentas do Vibe Studio instalada como extensão integrada."
