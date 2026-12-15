@@ -59,6 +59,7 @@ jobs:
           console.log('Manifesto, tema escuro e ícones validados.');
           NODE
           grep -F 'cp -R "${ROOT}/extensions/vibe-studio-tools/themes" "${EXTENSION_DIR}/themes"' ../../scripts/build-code-oss.sh
+          grep -F -- '--accent:#4c9aff' src/extension.ts
 
       - name: Install extension dependencies
         working-directory: extensions/vibe-studio-tools
