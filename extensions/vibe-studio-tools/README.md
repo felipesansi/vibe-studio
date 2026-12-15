@@ -35,3 +35,10 @@ cd extensions/vibe-studio-tools
 npm install
 npm run compile
 ```
+
+
+### Scaffold C# / .NET
+- Assistente integrado com pesquisa dos requisitos do projeto, SDKs, templates e dependências de geração.
+- Instalação assistida do `dotnet-aspnet-codegenerator` e do pacote `Microsoft.VisualStudio.Web.CodeGeneration.Design` compatível com .NET 10/11.
+- Geração de Controllers MVC/CRUD, API Controllers, Razor Pages e páginas ASP.NET Core Identity.
+- Execução com argumentos separados e confirmação antes de alterar o projeto.
