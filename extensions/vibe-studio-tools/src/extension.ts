@@ -487,8 +487,8 @@ function openWelcomePage(): void {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src CSP_SOURCE; script-src 'nonce-NONCE';">
 <title>Vibe Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#17151f;--panel:#211d2b;--panel2:#292338;--line:#3a3249;--text:#f5f2fb;--muted:#aaa1b9;--accent:#a78bfa}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#30234b 0%,var(--bg) 48%);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+:root{color-scheme:dark;--bg:#1f1f1f;--panel:#252526;--panel2:#2d2d30;--line:#3f3f46;--text:#f1f1f1;--muted:#a6a6a6;--accent:#4c9aff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#26394d 0%,var(--bg) 48%);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
 main{max-width:1050px;margin:0 auto;padding:48px 42px 56px}
 header{display:flex;align-items:center;gap:18px;margin-bottom:44px}
 .logo{width:64px;height:64px;border-radius:18px;box-shadow:0 12px 36px #0006}
@@ -498,11 +498,11 @@ h1{font-size:32px;letter-spacing:-.8px;margin:0 0 6px;font-weight:650}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:19px;text-align:left;color:var(--text);min-height:128px;cursor:pointer;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.card .icon{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:9px;background:#8b5cf633;color:#c4b5fd;font-size:18px;margin-bottom:13px}
+.card .icon{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:9px;background:#0e639c33;color:#75beff;font-size:18px;margin-bottom:13px}
 .card strong{display:block;font-size:14px;margin-bottom:6px}
 .card span:last-child{display:block;color:var(--muted);font-size:12px;line-height:1.45}
 .secondary{display:flex;gap:10px;flex-wrap:wrap}
-.secondary button{border:1px solid var(--line);border-radius:8px;padding:10px 13px;background:#211d2b;color:var(--text);cursor:pointer}
+.secondary button{border:1px solid var(--line);border-radius:8px;padding:10px 13px;background:#252526;color:var(--text);cursor:pointer}
 .secondary button:hover{border-color:var(--accent)}
 footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:760px){main{padding:28px 20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}}
