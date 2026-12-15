@@ -61,12 +61,20 @@
       {
         "command": "vibeStudio.openDotnetScaffold",
         "title": "Vibe Studio: Scaffold C# / .NET"
+      },
+      {
+        "command": "vibeStudio.refreshSolutionExplorer",
+        "title": "Vibe Studio: Atualizar Explorador de Soluções"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
         "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)\n\n[ Scaffold C# / .NET ](command:vibeStudio.openDotnetScaffold)"
+      },
+      {
+        "view": "vibeStudio.solutionExplorer",
+        "contents": "**Explorador de Soluções**\n\nAbra uma pasta ou solução para listar arquivos `.sln`, `.slnx` e projetos `.csproj`.\n\n[ Abrir pasta ](command:workbench.action.files.openFolder)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Atualizar ](command:vibeStudio.refreshSolutionExplorer)"
       }
     ],
     "configurationDefaults": {
@@ -147,6 +155,30 @@
         },
         {
           "command": "vibeStudio.askAi"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "vibeStudio.refreshSolutionExplorer",
+          "when": "view == vibeStudio.solutionExplorer",
+          "group": "navigation"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vibeStudio",
+          "title": "Vibe Studio",
+          "icon": "./media/vibe-studio-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "vibeStudio": [
+        {
+          "id": "vibeStudio.solutionExplorer",
+          "name": "Explorador de Soluções"
         }
       ]
     }
