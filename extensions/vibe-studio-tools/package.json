@@ -81,6 +81,10 @@
       {
         "command": "vibeStudio.createDotnetArtifact",
         "title": "Vibe Studio: Criar Model, Entity, DTO, ViewModel ou View"
+      },
+      {
+        "command": "vibeStudio.createDotnetArea",
+        "title": "Vibe Studio: Criar Area ASP.NET Core"
       }
     ],
     "viewsWelcome": [
@@ -146,6 +150,11 @@
     "menus": {
       "explorer/context": [
         {
+          "command": "vibeStudio.createDotnetArea",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_vibeStudio@0"
+        },
+        {
           "command": "vibeStudio.createDotnetArtifact",
           "when": "explorerResourceIsFolder",
           "group": "1_vibeStudio@1"
@@ -208,6 +217,9 @@
         },
         {
           "command": "vibeStudio.createDotnetArtifact"
+        },
+        {
+          "command": "vibeStudio.createDotnetArea"
         }
       ],
       "view/title": [
