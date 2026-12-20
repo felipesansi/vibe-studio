@@ -65,12 +65,32 @@
       {
         "command": "vibeStudio.refreshSolutionExplorer",
         "title": "Vibe Studio: Atualizar Explorador de Soluções"
+      },
+      {
+        "command": "vibeStudio.startDotnetProject",
+        "title": "Vibe Studio: Iniciar projeto (.NET run)"
+      },
+      {
+        "command": "vibeStudio.manageNuget",
+        "title": "Vibe Studio: Gerenciar pacotes NuGet"
+      },
+      {
+        "command": "vibeStudio.entityFramework",
+        "title": "Vibe Studio: Entity Framework Core"
+      },
+      {
+        "command": "vibeStudio.createDotnetArtifact",
+        "title": "Vibe Studio: Criar Model, Entity, DTO, ViewModel ou View"
+      },
+      {
+        "command": "vibeStudio.createDotnetArea",
+        "title": "Vibe Studio: Criar Area ASP.NET Core"
       }
     ],
     "viewsWelcome": [
       {
         "view": "workbench.explorer.fileView",
-        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)\n\n[ Scaffold C# / .NET ](command:vibeStudio.openDotnetScaffold)"
+        "contents": "**Bem-vindo ao Vibe Studio**\n\n[ Clonar repositório do GitHub ](command:vibeStudio.cloneRepository)\n\n[ Criar projeto .NET ](command:vibeStudio.createDotnetProject)\n\n[ Restaurar, compilar, testar ou executar ](command:vibeStudio.dotnetTask)\n\n[ Verificar SDKs .NET ](command:vibeStudio.checkDotnet)\n\n[ Baixar SDK .NET ](command:vibeStudio.openDotnetDownloads)\n\nAbra uma pasta ou escolha uma ação para começar.\n\n[ Configurar Vibe AI ](command:vibeStudio.configureAi)\n\n[ Perguntar ao Vibe AI ](command:vibeStudio.askAi)\n\n[ Ferramentas C# e .NET ](command:vibeStudio.findCsharpTools)\n\n[ Instalar Português (Brasil) ](command:vibeStudio.installPortuguesePack)\n\n[ Abrir página inicial do Vibe Studio ](command:vibeStudio.openWelcomePage)\n\n[ Scaffold C# / .NET ](command:vibeStudio.openDotnetScaffold)\n\n[ Iniciar projeto (.NET run) ](command:vibeStudio.startDotnetProject)\n\n[ Gerenciar pacotes NuGet ](command:vibeStudio.manageNuget)\n\n[ Entity Framework Core ](command:vibeStudio.entityFramework)\n\n[ Criar Model / Entity / DTO / ViewModel / View ](command:vibeStudio.createDotnetArtifact)"
       },
       {
         "view": "vibeStudio.solutionExplorer",
@@ -130,14 +150,44 @@
     "menus": {
       "explorer/context": [
         {
+          "command": "vibeStudio.createDotnetArea",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_vibeStudio@0"
+        },
+        {
+          "command": "vibeStudio.createDotnetArtifact",
+          "when": "explorerResourceIsFolder",
+          "group": "1_vibeStudio@1"
+        },
+        {
           "command": "vibeStudio.openDotnetScaffold",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_vibeStudio@2"
+        },
+        {
+          "command": "vibeStudio.startDotnetProject",
           "when": "resourceExtname == .csproj",
-          "group": "vibeStudio@1"
+          "group": "1_vibeStudio@3"
         },
         {
           "command": "vibeStudio.dotnetTask",
           "when": "resourceExtname == .csproj",
-          "group": "vibeStudio@2"
+          "group": "1_vibeStudio@4"
+        },
+        {
+          "command": "vibeStudio.manageNuget",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@5"
+        },
+        {
+          "command": "vibeStudio.entityFramework",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@6"
+        },
+        {
+          "command": "vibeStudio.createDotnetArtifact",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@7"
         }
       ],
       "commandPalette": [
@@ -155,6 +205,21 @@
         },
         {
           "command": "vibeStudio.askAi"
+        },
+        {
+          "command": "vibeStudio.startDotnetProject"
+        },
+        {
+          "command": "vibeStudio.manageNuget"
+        },
+        {
+          "command": "vibeStudio.entityFramework"
+        },
+        {
+          "command": "vibeStudio.createDotnetArtifact"
+        },
+        {
+          "command": "vibeStudio.createDotnetArea"
         }
       ],
       "view/title": [
