@@ -424,6 +424,85 @@ async function installDotnetScaffold(): Promise<void> {
   });
 }
 
+async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
+  const root = (resource ? vscode.workspace.getWorkspaceFolder(resource) : undefined) ?? vscode.workspace.workspaceFolders?.[0];
+  if (!root) { void vscode.window.showWarningMessage("Abra uma solução ou projeto ASP.NET Core antes de criar uma Area."); return; }
+  const projectFiles = await vscode.workspace.findFiles(new vscode.RelativePattern(root, "**/*.csproj"), "**/{bin,obj,node_modules}/**", 30);
+  if (!projectFiles.length) { void vscode.window.showWarningMessage("Nenhum projeto .csproj foi encontrado na pasta aberta."); return; }
+  const project = projectFiles.length === 1 ? projectFiles[0] : await vscode.window.showQuickPick(projectFiles.map(uri => ({label: vscode.workspace.asRelativePath(uri), uri})), {title:"Selecione o projeto ASP.NET Core"});
+  if (!project) return;
+  const areaName = await vscode.window.showInputBox({title:"Nome da Area", value:"Admin", prompt:"Ex.: Admin, Identity, Financeiro", validateInput:value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _."});
+  if (!areaName) return;
+  const template = await vscode.window.showQuickPick([
+    {label:"Area MVC completa", description:"HomeController, Index, Views/Shared, _ViewImports e _ViewStart", value:"full"},
+    {label:"Area MVC vazia", description:"Estrutura Controllers, Views e Models", value:"empty"},
+    {label:"Controller MVC + Views CRUD", description:"Gerar CRUD com Model e DbContext usando aspnet-codegenerator", value:"crud"},
+    {label:"Controller MVC vazio", description:"Criar controller inicial dentro da Area", value:"controller"},
+    {label:"Controller de API", description:"Criar endpoint REST dentro da Area", value:"api"}
+  ], {title:"Vibe Studio — Criar Area", placeHolder:"Escolha o modelo de Area"});
+  if (!template) return;
+  let controllerName = "Home";
+  let modelName = "";
+  let dbContext = "";
+  if (template.value === "crud" || template.value === "controller" || template.value === "api") {
+    controllerName = (await vscode.window.showInputBox({title:"Nome do Controller (sem sufixo Controller)",value:template.value==="crud"?"Produtos":"Home",validateInput:v=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(v)?undefined:"Nome inválido."})) ?? "";
+    if (!controllerName) return;
+  }
+  if (template.value === "crud") {
+    modelName = (await vscode.window.showInputBox({title:"Model existente",value:"Produto"})) ?? "";
+    if (!modelName) return;
+    dbContext = (await vscode.window.showInputBox({title:"DbContext existente",value:"AppDbContext"})) ?? "";
+    if (!dbContext) return;
+  }
+  const areaRoot = vscode.Uri.joinPath(vscode.Uri.file(path.dirname(project.uri.fsPath)), "Areas", areaName);
+  const files: Array<{relative:string; content:string}> = [
+    {relative:"Models/.gitkeep",content:""},
+    {relative:"Views/Shared/_ViewImports.cshtml",content:"@using " + root.name + "\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n"},
+    {relative:"Views/Shared/_ViewStart.cshtml",content:"@{\n    Layout = \"_Layout\";\n}\n"}
+  ];
+  if (template.value === "full") {
+    files.push({relative:"Controllers/HomeController.cs",content:"using Microsoft.AspNetCore.Mvc;\n\nnamespace " + root.name + ".Areas." + areaName + ".Controllers;\n\n[Area(\"" + areaName + "\")]\npublic class HomeController : Controller\n{\n    public IActionResult Index() => View();\n}\n"});
+    files.push({relative:"Views/Home/Index.cshtml",content:"@{\n    ViewData[\"Title\"] = \"" + areaName + "\";\n}\n<h1>" + areaName + "</h1>\n<p>Area criada pelo Vibe Studio.</p>\n"});
+  } else if (template.value === "controller") {
+    files.push({relative:"Controllers/" + controllerName + "Controller.cs",content:"using Microsoft.AspNetCore.Mvc;\n\nnamespace " + root.name + ".Areas." + areaName + ".Controllers;\n\n[Area(\"" + areaName + "\")]\npublic class " + controllerName + "Controller : Controller\n{\n    public IActionResult Index() => View();\n}\n"});
+    files.push({relative:"Views/" + controllerName + "/Index.cshtml",content:"<h1>" + controllerName + "</h1>\n"});
+  } else if (template.value === "api") {
+    files.push({relative:"Controllers/" + controllerName + "Controller.cs",content:"using Microsoft.AspNetCore.Mvc;\n\nnamespace " + root.name + ".Areas." + areaName + ".Controllers;\n\n[Area(\"" + areaName + "\")]\n[ApiController]\n[Route(\"api/[area]/[controller]\")]\npublic class " + controllerName + "Controller : ControllerBase\n{\n    [HttpGet]\n    public IActionResult Get() => Ok(Array.Empty<object>());\n}\n"});
+  }
+  if (template.value === "empty") files.push({relative:"README.md",content:"# Area " + areaName + "\n\nEstrutura MVC da Area " + areaName + ".\n"});
+  if (template.value === "crud") {
+    const outputDir = "Areas/" + areaName + "/Controllers";
+    const confirmCrud = await vscode.window.showWarningMessage("O gerador ASP.NET Core criará o CRUD da Area " + areaName + " para " + modelName + "?",{modal:true},"Gerar CRUD");
+    if (confirmCrud !== "Gerar CRUD") return;
+    try {
+      await runDotnet(["aspnet-codegenerator","controller","-name",controllerName+"Controller","-m",modelName,"-dc",dbContext,"-outDir",outputDir,"--useDefaultLayout","--referenceScriptLibraries"],path.dirname(project.uri.fsPath));
+      output.appendLine("CRUD da Area solicitado. Verifique se o gerador respeitou a estrutura de Views da Area.");
+      output.show(true);
+      await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
+      return;
+    } catch(error) {
+      void vscode.window.showErrorMessage("Falha no Scaffold CRUD da Area: "+(error instanceof Error?error.message:String(error)));
+      return;
+    }
+  }
+  const overwrite = await vscode.window.showWarningMessage("Criar a Area " + areaName + " em " + vscode.workspace.asRelativePath(project.uri) + "?",{modal:true},"Criar Area");
+  if (overwrite !== "Criar Area") return;
+  try {
+    for (const item of files) {
+      const target = vscode.Uri.joinPath(areaRoot,...item.relative.split("/"));
+      try { await vscode.workspace.fs.stat(target); void vscode.window.showWarningMessage("Arquivo já existe; operação cancelada para não sobrescrever: "+item.relative); return; }
+      catch(error) { if ((error as vscode.FileSystemError).code !== "FileNotFound") throw error; }
+    }
+    for (const item of files) {
+      const target = vscode.Uri.joinPath(areaRoot,...item.relative.split("/"));
+      await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target,".."));
+      await vscode.workspace.fs.writeFile(target,Buffer.from(item.content,"utf8"));
+    }
+    await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
+    void vscode.window.showInformationMessage("Area " + areaName + " criada. Confira o mapeamento de rotas de Areas no Program.cs.");
+  } catch(error) { void vscode.window.showErrorMessage("Não foi possível criar a Area: "+(error instanceof Error?error.message:String(error))); }
+}
+
 async function createDotnetScaffold(): Promise<void> {
   const uri = await getScaffoldProject(); if (!uri) return;
   const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath; if (!folder) return;
@@ -1083,7 +1162,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.startDotnetProject", startDotnetProject),
     vscode.commands.registerCommand("vibeStudio.manageNuget", manageNugetPackages),
     vscode.commands.registerCommand("vibeStudio.entityFramework", manageEntityFramework),
-    vscode.commands.registerCommand("vibeStudio.createDotnetArtifact", createDotnetArtifact)
+    vscode.commands.registerCommand("vibeStudio.createDotnetArtifact", createDotnetArtifact),
+    vscode.commands.registerCommand("vibeStudio.createDotnetArea", createDotnetArea)
   );
   if (!vscode.workspace.workspaceFolders?.length) {
     openWelcomePage();
