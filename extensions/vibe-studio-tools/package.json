@@ -2,7 +2,7 @@
   "name": "vibe-studio-tools",
   "displayName": "Ferramentas do Vibe Studio",
   "description": "Integração do Vibe Studio com projetos .NET, GitHub e ferramentas do ambiente.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "felipesansi",
   "license": "MIT",
   "engines": {
