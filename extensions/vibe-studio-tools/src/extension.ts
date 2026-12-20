@@ -495,7 +495,7 @@ async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
     }
     for (const item of files) {
       const target = vscode.Uri.joinPath(areaRoot,...item.relative.split("/"));
-      await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target,".."));
+      await vscode.workspace.fs.createDirectory(vscode.Uri.file(path.dirname(target.fsPath)));
       await vscode.workspace.fs.writeFile(target,Buffer.from(item.content,"utf8"));
     }
     await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
