@@ -654,6 +654,22 @@ async function createDotnetArtifact(): Promise<void> {
   } catch (error) {
     if ((error as vscode.FileSystemError).code !== "FileNotFound") throw error;
   }
+  let generatedProperties = "";
+  if (["class", "interface", "enum", "record", "struct"].includes(kind.value)) {
+    const fields = await vscode.window.showInputBox({
+      title: "Propriedades do componente",
+      prompt: "Opcional. Informe Nome:tipo separados por vírgula. Tipos: string, int, decimal, bool, DateTime, Guid, double, long.",
+      value: "Nome:string, Ativo:bool"
+    });
+    if (fields === undefined) return;
+    const allowedTypes = new Set(["string", "int", "decimal", "bool", "DateTime", "Guid", "double", "long"]);
+    const parsed = fields.split(",").map(item => item.trim()).filter(Boolean).map(item => {
+      const match = item.match(/^([A-Za-z_][A-Za-z0-9_]*):([A-Za-z]+)$/);
+      if (!match || !allowedTypes.has(match[2])) throw new Error("Propriedade inválida: " + item);
+      return "    public " + match[2] + " " + match[1] + " { get; set; }";
+    });
+    generatedProperties = parsed.join("\n");
+  }
   let content: string;
   if (kind.value === "viewimports") {
     content = "@using " + namespace + "\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n";
@@ -668,7 +684,7 @@ async function createDotnetArtifact(): Promise<void> {
       : kind.value === "enum" ? "public enum " + name + "\n{\n    Default\n}\n"
         : kind.value === "record" ? "public record " + name + "(int Id);\n"
           : kind.value === "struct" ? "public struct " + name + "\n{\n    public int Id { get; set; }\n}\n"
-            : "public class " + name + "\n{\n    public int Id { get; set; }\n}\n";
+            : "public class " + name + "\n{\n    public int Id { get; set; }" + (generatedProperties ? "\n" + generatedProperties : "") + "\n}\n";
     content = "namespace " + namespace + ";\n\n" + declaration;
   }
   await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(root.uri, folder));
