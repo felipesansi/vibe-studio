@@ -659,7 +659,15 @@ async function createDotnetArtifact(): Promise<void> {
     const fields = await vscode.window.showInputBox({
       title: "Propriedades do componente",
       prompt: "Opcional. Informe Nome:tipo separados por vírgula. Tipos: string, int, decimal, bool, DateTime, Guid, double, long.",
-      value: "Nome:string, Ativo:bool"
+      value: "Nome:string, Ativo:bool",
+      validateInput: value => {
+        const allowedTypes = new Set(["string", "int", "decimal", "bool", "DateTime", "Guid", "double", "long"]);
+        const invalid = value.split(",").map(item => item.trim()).filter(Boolean).find(item => {
+          const match = item.match(/^([A-Za-z_][A-Za-z0-9_]*):([A-Za-z]+)$/);
+          return !match || !allowedTypes.has(match[2]);
+        });
+        return invalid ? "Propriedade inválida: " + invalid + ". Use Nome:string, Preco:decimal, Ativo:bool." : undefined;
+      }
     });
     if (fields === undefined) return;
     const allowedTypes = new Set(["string", "int", "decimal", "bool", "DateTime", "Guid", "double", "long"]);
