@@ -623,11 +623,11 @@ async function createDotnetArtifact(): Promise<void> {
   }
   let content: string;
   if (kind.value === "view") {
-    content = "@model dynamic\\n@{\\n    ViewData[\\"Title\\"] = \\"" + name + "\\";\\n}\\n\\n<h1>@ViewData[\\"Title\\"]</h1>\\n";
+    content = "@model dynamic\n@{\n    ViewData[\"Title\"] = \"" + name + "\";\n}\n\n<h1>@ViewData[\"Title\"]</h1>\n";
   } else if (kind.value === "context") {
-    content = "using Microsoft.EntityFrameworkCore;\\n\\nnamespace " + namespace + ";\\n\\npublic class " + name + " : DbContext\\n{\\n    public " + name + "(DbContextOptions<" + name + "> options) : base(options) { }\\n}\\n";
+    content = "using Microsoft.EntityFrameworkCore;\n\nnamespace " + namespace + ";\n\npublic class " + name + " : DbContext\n{\n    public " + name + "(DbContextOptions<" + name + "> options) : base(options) { }\n}\n";
   } else {
-    content = "namespace " + namespace + ";\\n\\npublic class " + name + "\\n{\\n    public int Id { get; set; }\\n}\\n";
+    content = "namespace " + namespace + ";\n\npublic class " + name + "\n{\n    public int Id { get; set; }\n}\n";
   }
   await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(root.uri, folder));
   await vscode.workspace.fs.writeFile(target, Buffer.from(content, "utf8"));
