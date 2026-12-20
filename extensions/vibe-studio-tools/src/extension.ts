@@ -619,8 +619,8 @@ async function manageEntityFramework(): Promise<void> {
   }
 }
 
-async function createDotnetArtifact(): Promise<void> {
-  const root = vscode.workspace.workspaceFolders?.[0];
+async function createDotnetArtifact(resource?: vscode.Uri): Promise<void> {
+  const root = (resource ? vscode.workspace.getWorkspaceFolder(resource) : undefined) ?? vscode.workspace.workspaceFolders?.[0];
   if (!root) { void vscode.window.showWarningMessage("Abra uma pasta de projeto antes de criar um componente."); return; }
   const kind = await vscode.window.showQuickPick([
     { label: "Model C#", value: "class", folder: "Models", description: "Classe de domínio / modelo" },
@@ -641,7 +641,19 @@ async function createDotnetArtifact(): Promise<void> {
   if (!kind) return;
   const name = await vscode.window.showInputBox({ title: "Nome do arquivo ou classe", value: kind.value === "view" ? "Index" : kind.value === "viewimports" ? "_ViewImports" : kind.value === "viewstart" ? "_ViewStart" : "Produto", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." });
   if (!name) return;
-  const folder = await vscode.window.showInputBox({ title: "Pasta relativa ao projeto", value: kind.folder, validateInput: value => value.startsWith("/") || value.split(/[\\/]/).includes("..") ? "A pasta deve ficar dentro do projeto." : undefined });
+  let contextFolder = "";
+  if (resource && root) {
+    try {
+      const stat = await vscode.workspace.fs.stat(resource);
+      if (stat.type & vscode.FileType.Directory) {
+        contextFolder = path.relative(root.uri.fsPath, resource.fsPath).split(path.sep).join("/");
+      }
+    } catch {
+      contextFolder = "";
+    }
+  }
+  const defaultFolder = contextFolder || kind.folder;
+  const folder = await vscode.window.showInputBox({ title: "Pasta relativa ao projeto", value: defaultFolder, validateInput: value => value.startsWith("/") || value.split(/[\\/]/).includes("..") ? "A pasta deve ficar dentro do projeto." : undefined });
   if (folder === undefined) return;
   const namespace = await vscode.window.showInputBox({ title: "Namespace C#", value: (root.name + "." + folder.replace(/[\\/]/g, ".")).replace(/[^A-Za-z0-9_.]/g, "_"), validateInput: value => /^[A-Za-z_][A-Za-z0-9_.]*$/.test(value) ? undefined : "Namespace inválido." });
   if (namespace === undefined) return;
