@@ -428,14 +428,16 @@ async function createDotnetScaffold(): Promise<void> {
   const uri = await getScaffoldProject(); if (!uri) return;
   const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath; if (!folder) return;
   const kind = await vscode.window.showQuickPick([
-    { label: "Controller MVC + CRUD", value: "controller", description: "Controller e Views CRUD a partir de Model e DbContext" },
+    { label: "Controller MVC + Views CRUD", value: "controller", description: "Controller, Create, Edit, Details, Delete e Index com Entity Framework" },
+    { label: "Controller MVC vazio", value: "emptycontroller", description: "Controller MVC sem ações ou Views" },
     { label: "API Controller", value: "api", description: "Controller REST para ASP.NET Core Web API" },
-    { label: "Razor Page", value: "razorpage", description: "Páginas Razor com operações CRUD" },
-    { label: "ASP.NET Core Identity", value: "identity", description: "Páginas de Login, Registro e gerenciamento de conta" }
+    { label: "Razor Page CRUD", value: "razorpage", description: "Páginas Razor com operações CRUD" },
+    { label: "ASP.NET Core Identity", value: "identity", description: "Login, Registro, Logout e gerenciamento de conta" },
+    { label: "Area ASP.NET Core", value: "area", description: "Criar estrutura de uma área MVC" }
   ], { title: "Gerar Scaffold C# / .NET" });
   if (!kind) return;
   let name = "";
-  if (kind.value !== "identity") { name = (await vscode.window.showInputBox({ title: "Nome do componente", value: kind.value === "razorpage" ? "Index" : "ProdutosController", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." })) ?? ""; if (!name) return; }
+  if (kind.value !== "identity") { name = (await vscode.window.showInputBox({ title: "Nome do componente", value: kind.value === "razorpage" ? "Index" : kind.value === "area" ? "Admin" : "ProdutosController", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." })) ?? ""; if (!name) return; }
   const model = (await vscode.window.showInputBox({ title: "Model (opcional)", prompt: "Ex.: Produto. Necessário para geração CRUD.", placeHolder: "Produto" })) ?? "";
   const dbContext = (await vscode.window.showInputBox({ title: "DbContext (opcional)", prompt: kind.value === "identity" ? "Informe o DbContext obrigatório para Identity." : "Ex.: AppDbContext", placeHolder: "AppDbContext", validateInput: value => kind.value === "identity" && !value.trim() ? "DbContext é obrigatório para Identity." : undefined })) ?? "";
   if (kind.value === "identity" && !dbContext) return;
@@ -443,7 +445,8 @@ async function createDotnetScaffold(): Promise<void> {
   if (outputDir.startsWith("/") || outputDir.split(/[\\/]/).includes("..")) { void vscode.window.showWarningMessage("A pasta de saída deve permanecer dentro do projeto."); return; }
   const args = ["aspnet-codegenerator"];
   if (kind.value === "identity") args.push("identity", "-dc", dbContext, "--files", "Account.Login;Account.Register;Account.Logout;Account.Manage");
-  else { args.push(kind.value === "razorpage" ? "razorpage" : "controller", "-name", name, "-outDir", outputDir || (kind.value === "razorpage" ? "Pages" : "Controllers")); if (kind.value === "api") args.push("-api"); if (model) args.push("-m", model); if (dbContext) args.push("-dc", dbContext); if (kind.value === "controller" && model && dbContext) args.push("--useDefaultLayout", "--referenceScriptLibraries"); }
+  else if (kind.value === "area") args.push("area", "-name", name, "-outDir", outputDir || "Areas");
+  else { args.push(kind.value === "razorpage" ? "razorpage" : "controller", "-name", name, "-outDir", outputDir || (kind.value === "razorpage" ? "Pages" : "Controllers")); if (kind.value === "api") args.push("-api"); if (kind.value === "emptycontroller") args.push("--noViews"); if (model) args.push("-m", model); if (dbContext) args.push("-dc", dbContext); if (kind.value === "controller" && model && dbContext) args.push("--useDefaultLayout", "--referenceScriptLibraries"); }
   const confirm = await vscode.window.showWarningMessage("Gerar " + kind.label + " em " + vscode.workspace.asRelativePath(uri) + "?", { modal: true }, "Gerar");
   if (confirm !== "Gerar") return;
   await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Gerando Scaffold .NET...", cancellable: false }, async () => {
@@ -528,6 +531,24 @@ async function manageNugetPackages(): Promise<void> {
   });
 }
 
+
+async function ensureEfCoreTools(uri: vscode.Uri, folder: string): Promise<void> {
+  const source = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString("utf8");
+  const tfm = source.match(/<TargetFrameworks?>([^<]+)<\/TargetFrameworks?>/i)?.[1]?.trim() ?? "";
+  const major = Number(tfm.match(/net(\d+)/i)?.[1] ?? 0);
+  if (![10, 11].includes(major)) {
+    throw new Error("A automação do Entity Framework está preparada para projetos .NET 10 e .NET 11. Framework detectado: " + (tfm || "não identificado"));
+  }
+  const tools = await runDotnet(["tool", "list", "--global"]).catch(() => "");
+  const toolArgs = /dotnet-ef/i.test(tools)
+    ? ["tool", "update", "--global", "dotnet-ef", "--version", major + ".*"]
+    : ["tool", "install", "--global", "dotnet-ef", "--version", major + ".*"];
+  await runDotnet(toolArgs, folder);
+  if (!/Microsoft\.EntityFrameworkCore\.Design/i.test(source)) {
+    await runDotnet(["add", uri.fsPath, "package", "Microsoft.EntityFrameworkCore.Design", "--version", major + ".*"], folder);
+  }
+}
+
 async function manageEntityFramework(): Promise<void> {
   const uri = await getScaffoldProject();
   if (!uri) return;
@@ -542,6 +563,10 @@ async function manageEntityFramework(): Promise<void> {
     { label: "Pesquisar Scaffold de banco de dados", description: "Gerar entidades e DbContext a partir de um banco existente", value: "reverse" }
   ], { title: "Entity Framework Core", placeHolder: "Selecione uma operação" });
   if (!action) return;
+  if (action.value !== "install") {
+    try { await ensureEfCoreTools(uri, folder); }
+    catch (error) { void vscode.window.showErrorMessage("Não foi possível preparar as ferramentas do Entity Framework: " + (error instanceof Error ? error.message : String(error))); return; }
+  }
   let args: string[] = [];
   if (action.value === "add") {
     const name = await vscode.window.showInputBox({ title: "Nome da migration", value: "InitialCreate", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _." });
@@ -603,16 +628,24 @@ async function createDotnetArtifact(): Promise<void> {
     { label: "DTO C#", value: "class", folder: "DTOs", description: "Objeto de transferência de dados" },
     { label: "ViewModel C#", value: "class", folder: "ViewModels", description: "Modelo específico para apresentação" },
     { label: "DbContext C#", value: "context", folder: "Data", description: "Classe base para acesso a dados EF Core" },
-    { label: "Razor View (.cshtml)", value: "view", folder: "Views", description: "Criar uma view Razor" }
+    { label: "Classe C#", value: "class", folder: "Classes", description: "Nova classe C#" },
+    { label: "Interface C#", value: "interface", folder: "Interfaces", description: "Contrato de implementação" },
+    { label: "Enum C#", value: "enum", folder: "Enums", description: "Tipo enumerado" },
+    { label: "Record C#", value: "record", folder: "Models", description: "Tipo imutável para dados" },
+    { label: "Struct C#", value: "struct", folder: "Models", description: "Tipo por valor" },
+    { label: "Razor View (.cshtml)", value: "view", folder: "Views", description: "Criar uma view Razor" },
+    { label: "Razor Partial View", value: "view", folder: "Views/Shared", description: "Criar uma view parcial" },
+    { label: "_ViewImports.cshtml", value: "viewimports", folder: "Views", description: "Imports e Tag Helpers globais para Views" },
+    { label: "_ViewStart.cshtml", value: "viewstart", folder: "Views", description: "Layout padrão para Views" }
   ], { title: "Novo item C# / .NET" });
   if (!kind) return;
-  const name = await vscode.window.showInputBox({ title: "Nome do arquivo ou classe", value: kind.value === "view" ? "Index" : "Produto", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." });
+  const name = await vscode.window.showInputBox({ title: "Nome do arquivo ou classe", value: kind.value === "view" ? "Index" : kind.value === "viewimports" ? "_ViewImports" : kind.value === "viewstart" ? "_ViewStart" : "Produto", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." });
   if (!name) return;
   const folder = await vscode.window.showInputBox({ title: "Pasta relativa ao projeto", value: kind.folder, validateInput: value => value.startsWith("/") || value.split(/[\\/]/).includes("..") ? "A pasta deve ficar dentro do projeto." : undefined });
   if (folder === undefined) return;
   const namespace = await vscode.window.showInputBox({ title: "Namespace C#", value: (root.name + "." + folder.replace(/[\\/]/g, ".")).replace(/[^A-Za-z0-9_.]/g, "_"), validateInput: value => /^[A-Za-z_][A-Za-z0-9_.]*$/.test(value) ? undefined : "Namespace inválido." });
   if (namespace === undefined) return;
-  const extension = kind.value === "view" ? ".cshtml" : ".cs";
+  const extension = ["view", "viewimports", "viewstart"].includes(kind.value) ? ".cshtml" : ".cs";
   const target = vscode.Uri.joinPath(root.uri, folder, name + extension);
   try {
     await vscode.workspace.fs.stat(target);
@@ -622,18 +655,27 @@ async function createDotnetArtifact(): Promise<void> {
     if ((error as vscode.FileSystemError).code !== "FileNotFound") throw error;
   }
   let content: string;
-  if (kind.value === "view") {
+  if (kind.value === "viewimports") {
+    content = "@using " + namespace + "\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n";
+  } else if (kind.value === "viewstart") {
+    content = "@{\n    Layout = \"_Layout\";\n}\n";
+  } else if (kind.value === "view") {
     content = "@model dynamic\n@{\n    ViewData[\"Title\"] = \"" + name + "\";\n}\n\n<h1>@ViewData[\"Title\"]</h1>\n";
   } else if (kind.value === "context") {
     content = "using Microsoft.EntityFrameworkCore;\n\nnamespace " + namespace + ";\n\npublic class " + name + " : DbContext\n{\n    public " + name + "(DbContextOptions<" + name + "> options) : base(options) { }\n}\n";
   } else {
-    content = "namespace " + namespace + ";\n\npublic class " + name + "\n{\n    public int Id { get; set; }\n}\n";
+    const declaration = kind.value === "interface" ? "public interface " + name + "\n{\n}\n"
+      : kind.value === "enum" ? "public enum " + name + "\n{\n    Default\n}\n"
+        : kind.value === "record" ? "public record " + name + "(int Id);\n"
+          : kind.value === "struct" ? "public struct " + name + "\n{\n    public int Id { get; set; }\n}\n"
+            : "public class " + name + "\n{\n    public int Id { get; set; }\n}\n";
+    content = "namespace " + namespace + ";\n\n" + declaration;
   }
   await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(root.uri, folder));
   await vscode.workspace.fs.writeFile(target, Buffer.from(content, "utf8"));
   const document = await vscode.workspace.openTextDocument(target);
   await vscode.window.showTextDocument(document);
-  void vscode.window.showInformationMessage(kind.value === "view" ? "Razor View criada." : "Componente C# criado.");
+  void vscode.window.showInformationMessage(["view", "viewimports", "viewstart"].includes(kind.value) ? "Arquivo Razor criado." : "Componente C# criado.");
 }
 
 let welcomePanel: vscode.WebviewPanel | undefined;
