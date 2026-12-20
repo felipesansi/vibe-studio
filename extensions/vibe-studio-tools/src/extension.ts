@@ -431,6 +431,7 @@ async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
   if (!projectFiles.length) { void vscode.window.showWarningMessage("Nenhum projeto .csproj foi encontrado na pasta aberta."); return; }
   const project = projectFiles.length === 1 ? projectFiles[0] : await vscode.window.showQuickPick(projectFiles.map(uri => ({label: vscode.workspace.asRelativePath(uri), uri})), {title:"Selecione o projeto ASP.NET Core"});
   if (!project) return;
+  const projectUri = "uri" in project ? project.uri : project;
   const areaName = await vscode.window.showInputBox({title:"Nome da Area", value:"Admin", prompt:"Ex.: Admin, Identity, Financeiro", validateInput:value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _."});
   if (!areaName) return;
   const template = await vscode.window.showQuickPick([
@@ -454,7 +455,7 @@ async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
     dbContext = (await vscode.window.showInputBox({title:"DbContext existente",value:"AppDbContext"})) ?? "";
     if (!dbContext) return;
   }
-  const areaRoot = vscode.Uri.joinPath(vscode.Uri.file(path.dirname(project.uri.fsPath)), "Areas", areaName);
+  const areaRoot = vscode.Uri.joinPath(vscode.Uri.file(path.dirname(projectUri.fsPath)), "Areas", areaName);
   const files: Array<{relative:string; content:string}> = [
     {relative:"Models/.gitkeep",content:""},
     {relative:"Views/Shared/_ViewImports.cshtml",content:"@using " + root.name + "\n@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers\n"},
@@ -475,7 +476,7 @@ async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
     const confirmCrud = await vscode.window.showWarningMessage("O gerador ASP.NET Core criará o CRUD da Area " + areaName + " para " + modelName + "?",{modal:true},"Gerar CRUD");
     if (confirmCrud !== "Gerar CRUD") return;
     try {
-      await runDotnet(["aspnet-codegenerator","controller","-name",controllerName+"Controller","-m",modelName,"-dc",dbContext,"-outDir",outputDir,"--useDefaultLayout","--referenceScriptLibraries"],path.dirname(project.uri.fsPath));
+      await runDotnet(["aspnet-codegenerator","controller","-name",controllerName+"Controller","-m",modelName,"-dc",dbContext,"-outDir",outputDir,"--useDefaultLayout","--referenceScriptLibraries"],path.dirname(projectUri.fsPath));
       output.appendLine("CRUD da Area solicitado. Verifique se o gerador respeitou a estrutura de Views da Area.");
       output.show(true);
       await vscode.commands.executeCommand("workbench.files.action.refreshFilesExplorer");
@@ -485,7 +486,7 @@ async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
       return;
     }
   }
-  const overwrite = await vscode.window.showWarningMessage("Criar a Area " + areaName + " em " + vscode.workspace.asRelativePath(project.uri) + "?",{modal:true},"Criar Area");
+  const overwrite = await vscode.window.showWarningMessage("Criar a Area " + areaName + " em " + vscode.workspace.asRelativePath(projectUri) + "?",{modal:true},"Criar Area");
   if (overwrite !== "Criar Area") return;
   try {
     for (const item of files) {
