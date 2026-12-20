@@ -463,6 +463,179 @@ async function openDotnetScaffold(): Promise<void> {
   else if (action?.value === "generate") await createDotnetScaffold();
 }
 
+
+
+function shellQuote(value: string): string {
+  return "'" + value.replace(/'/g, "'\\''") + "'";
+}
+
+async function startDotnetProject(): Promise<void> {
+  const uri = await getScaffoldProject();
+  if (!uri) return;
+  const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+  if (!folder) return;
+  const terminal = vscode.window.createTerminal({ name: "Vibe Studio — dotnet run", cwd: folder });
+  terminal.show(true);
+  terminal.sendText("dotnet run --project " + shellQuote(uri.fsPath));
+}
+
+async function manageNugetPackages(): Promise<void> {
+  const uri = await getScaffoldProject();
+  if (!uri) return;
+  const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+  if (!folder) return;
+  const action = await vscode.window.showQuickPick([
+    { label: "Instalar pacote NuGet", description: "dotnet add package", value: "add" },
+    { label: "Remover pacote NuGet", description: "dotnet remove package", value: "remove" },
+    { label: "Listar pacotes instalados", description: "Exibir dependências diretas e transitivas", value: "list" },
+    { label: "Atualizar pacote", description: "Adicionar a versão mais recente compatível", value: "update" },
+    { label: "Pesquisar no NuGet.org", description: "Abrir catálogo oficial de pacotes", value: "search" }
+  ], { title: "Gerenciador de pacotes NuGet", placeHolder: "Selecione uma operação" });
+  if (!action) return;
+  if (action.value === "list") {
+    try {
+      output.appendLine(await runDotnet(["list", uri.fsPath, "package"], folder));
+      output.show(true);
+    } catch (error) {
+      void vscode.window.showErrorMessage("Falha ao listar pacotes: " + (error instanceof Error ? error.message : String(error)));
+    }
+    return;
+  }
+  if (action.value === "search") {
+    const query = await vscode.window.showInputBox({ title: "Pesquisar pacote NuGet", prompt: "Informe o nome ou assunto do pacote." });
+    if (query?.trim()) await vscode.env.openExternal(vscode.Uri.parse("https://www.nuget.org/packages?q=" + encodeURIComponent(query.trim())));
+    return;
+  }
+  const packageId = await vscode.window.showInputBox({
+    title: action.value === "remove" ? "Remover pacote NuGet" : "Identificador do pacote NuGet",
+    prompt: "Ex.: Microsoft.EntityFrameworkCore.SqlServer",
+    validateInput: value => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value.trim()) ? undefined : "Informe um Package ID válido."
+  });
+  if (!packageId?.trim()) return;
+  const args = action.value === "remove"
+    ? ["remove", uri.fsPath, "package", packageId.trim()]
+    : ["add", uri.fsPath, "package", packageId.trim()];
+  await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Executando operação NuGet...", cancellable: false }, async () => {
+    try {
+      output.appendLine(await runDotnet(args, folder));
+      output.show(true);
+      void vscode.window.showInformationMessage("Operação NuGet concluída.");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      output.appendLine(detail); output.show(true);
+      void vscode.window.showErrorMessage("Falha na operação NuGet: " + detail);
+    }
+  });
+}
+
+async function manageEntityFramework(): Promise<void> {
+  const uri = await getScaffoldProject();
+  if (!uri) return;
+  const folder = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+  if (!folder) return;
+  const action = await vscode.window.showQuickPick([
+    { label: "Adicionar migration", description: "dotnet ef migrations add", value: "add" },
+    { label: "Aplicar migrations / atualizar banco", description: "dotnet ef database update", value: "update" },
+    { label: "Remover última migration", description: "dotnet ef migrations remove", value: "remove" },
+    { label: "Listar migrations", description: "dotnet ef migrations list", value: "list" },
+    { label: "Instalar ferramenta dotnet-ef", description: "Ferramenta global do Entity Framework Core", value: "install" },
+    { label: "Pesquisar Scaffold de banco de dados", description: "Gerar entidades e DbContext a partir de um banco existente", value: "reverse" }
+  ], { title: "Entity Framework Core", placeHolder: "Selecione uma operação" });
+  if (!action) return;
+  let args: string[] = [];
+  if (action.value === "add") {
+    const name = await vscode.window.showInputBox({ title: "Nome da migration", value: "InitialCreate", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _." });
+    if (!name) return;
+    args = ["ef", "migrations", "add", name];
+  } else if (action.value === "update") args = ["ef", "database", "update"];
+  else if (action.value === "remove") args = ["ef", "migrations", "remove"];
+  else if (action.value === "list") args = ["ef", "migrations", "list"];
+  else if (action.value === "install") args = ["tool", "install", "--global", "dotnet-ef"];
+  else {
+    const provider = await vscode.window.showQuickPick([
+      { label: "SQL Server", value: "Microsoft.EntityFrameworkCore.SqlServer" },
+      { label: "SQLite", value: "Microsoft.EntityFrameworkCore.Sqlite" },
+      { label: "PostgreSQL", value: "Npgsql.EntityFrameworkCore.PostgreSQL" },
+      { label: "MySQL / MariaDB (Pomelo)", value: "Pomelo.EntityFrameworkCore.MySql" }
+    ], { title: "Provedor do banco de dados" });
+    if (!provider) return;
+    const connection = await vscode.window.showInputBox({ title: "String de conexão", prompt: "A string será usada somente neste comando; evite salvar credenciais em arquivos compartilhados.", password: true, ignoreFocusOut: true });
+    if (!connection) return;
+    const outputDir = await vscode.window.showInputBox({ title: "Pasta para entidades", value: "Models" });
+    if (outputDir === undefined || outputDir.startsWith("/") || outputDir.split(/[\\\\/]/).includes("..")) return;
+    const contextName = await vscode.window.showInputBox({ title: "Nome do DbContext", value: "AppDbContext", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Nome inválido." });
+    if (!contextName) return;
+    const providerPackage = provider.value;
+    const confirm = await vscode.window.showWarningMessage("Instalar o provedor " + providerPackage + " e gerar entidades/DbContext em " + outputDir + "?", { modal: true }, "Continuar");
+    if (confirm !== "Continuar") return;
+    try {
+      await runDotnet(["add", uri.fsPath, "package", providerPackage], folder);
+      const providerName = provider.value === "Microsoft.EntityFrameworkCore.SqlServer" ? "Microsoft.EntityFrameworkCore.SqlServer"
+        : provider.value === "Microsoft.EntityFrameworkCore.Sqlite" ? "Microsoft.EntityFrameworkCore.Sqlite"
+          : provider.value === "Npgsql.EntityFrameworkCore.PostgreSQL" ? "Npgsql.EntityFrameworkCore.PostgreSQL" : "Pomelo.EntityFrameworkCore.MySql";
+      const efArgs = ["ef", "dbcontext", "scaffold", connection, providerName, "--output-dir", outputDir, "--context", contextName, "--force"];
+      output.appendLine(await runDotnet(efArgs, folder)); output.show(true);
+      void vscode.window.showInformationMessage("Scaffold do banco concluído.");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      output.appendLine(detail); output.show(true);
+      void vscode.window.showErrorMessage("Falha no Scaffold do banco: " + detail);
+    }
+    return;
+  }
+  try {
+    output.appendLine(await runDotnet(args, folder));
+    output.show(true);
+    void vscode.window.showInformationMessage("Operação do Entity Framework Core concluída.");
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    output.appendLine(detail); output.show(true);
+    void vscode.window.showErrorMessage("Falha no Entity Framework Core: " + detail);
+  }
+}
+
+async function createDotnetArtifact(): Promise<void> {
+  const root = vscode.workspace.workspaceFolders?.[0];
+  if (!root) { void vscode.window.showWarningMessage("Abra uma pasta de projeto antes de criar um componente."); return; }
+  const kind = await vscode.window.showQuickPick([
+    { label: "Model C#", value: "class", folder: "Models", description: "Classe de domínio / modelo" },
+    { label: "Entity C#", value: "class", folder: "Entities", description: "Entidade persistida pelo Entity Framework" },
+    { label: "DTO C#", value: "class", folder: "DTOs", description: "Objeto de transferência de dados" },
+    { label: "ViewModel C#", value: "class", folder: "ViewModels", description: "Modelo específico para apresentação" },
+    { label: "DbContext C#", value: "context", folder: "Data", description: "Classe base para acesso a dados EF Core" },
+    { label: "Razor View (.cshtml)", value: "view", folder: "Views", description: "Criar uma view Razor" }
+  ], { title: "Novo item C# / .NET" });
+  if (!kind) return;
+  const name = await vscode.window.showInputBox({ title: "Nome do arquivo ou classe", value: kind.value === "view" ? "Index" : "Produto", validateInput: value => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value) ? undefined : "Use letras, números e _; comece com letra ou _." });
+  if (!name) return;
+  const folder = await vscode.window.showInputBox({ title: "Pasta relativa ao projeto", value: kind.folder, validateInput: value => value.startsWith("/") || value.split(/[\\\\/]/).includes("..") ? "A pasta deve ficar dentro do projeto." : undefined });
+  if (folder === undefined) return;
+  const namespace = await vscode.window.showInputBox({ title: "Namespace C#", value: (root.name + "." + folder.replace(/[\\\\/]/g, ".")).replace(/[^A-Za-z0-9_.]/g, "_"), validateInput: value => /^[A-Za-z_][A-Za-z0-9_.]*$/.test(value) ? undefined : "Namespace inválido." });
+  if (namespace === undefined) return;
+  const extension = kind.value === "view" ? ".cshtml" : ".cs";
+  const target = vscode.Uri.joinPath(root.uri, folder, name + extension);
+  try {
+    await vscode.workspace.fs.stat(target);
+    void vscode.window.showWarningMessage("O arquivo já existe; nenhum conteúdo foi sobrescrito.");
+    return;
+  } catch (error) {
+    if ((error as vscode.FileSystemError).code !== "FileNotFound") throw error;
+  }
+  let content: string;
+  if (kind.value === "view") {
+    content = "@model dynamic\\n@{\\n    ViewData[\\"Title\\"] = \\"" + name + "\\";\\n}\\n\\n<h1>@ViewData[\\"Title\\"]</h1>\\n";
+  } else if (kind.value === "context") {
+    content = "using Microsoft.EntityFrameworkCore;\\n\\nnamespace " + namespace + ";\\n\\npublic class " + name + " : DbContext\\n{\\n    public " + name + "(DbContextOptions<" + name + "> options) : base(options) { }\\n}\\n";
+  } else {
+    content = "namespace " + namespace + ";\\n\\npublic class " + name + "\\n{\\n    public int Id { get; set; }\\n}\\n";
+  }
+  await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(root.uri, folder));
+  await vscode.workspace.fs.writeFile(target, Buffer.from(content, "utf8"));
+  const document = await vscode.workspace.openTextDocument(target);
+  await vscode.window.showTextDocument(document);
+  void vscode.window.showInformationMessage(kind.value === "view" ? "Razor View criada." : "Componente C# criado.");
+}
+
 let welcomePanel: vscode.WebviewPanel | undefined;
 
 function openWelcomePage(): void {
@@ -524,6 +697,10 @@ footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--line);color:v
 <button class="card" data-command="vibeStudio.askAi"><span class="icon">✦</span><strong>Vibe AI</strong><span>Peça explicações, sugestões e ajuda com seu código.</span></button>
 <button class="card" data-command="vibeStudio.openDotnetScaffold"><span class="icon">⌘</span><strong>Scaffold C# / .NET</strong><span>Pesquise dependências e gere Controllers, APIs, Razor Pages e Identity.</span></button>
 <button class="card" data-command="vibeStudio.findCsharpTools"><span class="icon">C#</span><strong>Ferramentas C# e .NET</strong><span>Instale suporte de linguagem, Solution Explorer, NuGet e depuração.</span></button>
+<button class="card" data-command="vibeStudio.createDotnetArtifact"><span class="icon">{} </span><strong>Model, Entity, DTO e View</strong><span>Crie classes C#, DbContext e Razor Views.</span></button>
+<button class="card" data-command="vibeStudio.startDotnetProject"><span class="icon">▶</span><strong>Iniciar projeto</strong><span>Execute o projeto selecionado com dotnet run.</span></button>
+<button class="card" data-command="vibeStudio.manageNuget"><span class="icon">📦</span><strong>Pacotes NuGet</strong><span>Instale, remova, atualize e liste dependências.</span></button>
+<button class="card" data-command="vibeStudio.entityFramework"><span class="icon">▤</span><strong>Entity Framework Core</strong><span>Migrations, banco de dados e Scaffold reverso.</span></button>
 </div>
 <div class="section">Configuração do ambiente</div>
 <div class="secondary">
@@ -561,6 +738,10 @@ document.querySelectorAll("[data-command]").forEach((button) => {
     "vibeStudio.openDotnetDownloads",
     "vibeStudio.installPortuguesePack",
     "vibeStudio.configureAi",
+    "vibeStudio.createDotnetArtifact",
+    "vibeStudio.startDotnetProject",
+    "vibeStudio.manageNuget",
+    "vibeStudio.entityFramework",
     "workbench.view.extensions"
   ]);
   welcomePanel.webview.onDidReceiveMessage(async message => {
@@ -820,7 +1001,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.findCsharpTools", findCsharpTools),
     vscode.commands.registerCommand("vibeStudio.openDotnetScaffold", openDotnetScaffold),
     vscode.commands.registerCommand("vibeStudio.installPortuguesePack", installPortuguesePack),
-    vscode.commands.registerCommand("vibeStudio.openWelcomePage", openWelcomePage)
+    vscode.commands.registerCommand("vibeStudio.openWelcomePage", openWelcomePage),
+    vscode.commands.registerCommand("vibeStudio.startDotnetProject", startDotnetProject),
+    vscode.commands.registerCommand("vibeStudio.manageNuget", manageNugetPackages),
+    vscode.commands.registerCommand("vibeStudio.entityFramework", manageEntityFramework),
+    vscode.commands.registerCommand("vibeStudio.createDotnetArtifact", createDotnetArtifact)
   );
   if (!vscode.workspace.workspaceFolders?.length) {
     openWelcomePage();
