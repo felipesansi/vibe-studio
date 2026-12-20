@@ -146,14 +146,39 @@
     "menus": {
       "explorer/context": [
         {
+          "command": "vibeStudio.createDotnetArtifact",
+          "when": "explorerResourceIsFolder",
+          "group": "1_vibeStudio@1"
+        },
+        {
           "command": "vibeStudio.openDotnetScaffold",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_vibeStudio@2"
+        },
+        {
+          "command": "vibeStudio.startDotnetProject",
           "when": "resourceExtname == .csproj",
-          "group": "vibeStudio@1"
+          "group": "1_vibeStudio@3"
         },
         {
           "command": "vibeStudio.dotnetTask",
           "when": "resourceExtname == .csproj",
-          "group": "vibeStudio@2"
+          "group": "1_vibeStudio@4"
+        },
+        {
+          "command": "vibeStudio.manageNuget",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@5"
+        },
+        {
+          "command": "vibeStudio.entityFramework",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@6"
+        },
+        {
+          "command": "vibeStudio.createDotnetArtifact",
+          "when": "resourceExtname == .csproj",
+          "group": "1_vibeStudio@7"
         }
       ],
       "commandPalette": [
