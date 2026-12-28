@@ -2,7 +2,7 @@
   "name": "vibe-studio-tools",
   "displayName": "Ferramentas do Vibe Studio",
   "description": "Integração do Vibe Studio com projetos .NET, GitHub e ferramentas do ambiente.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "felipesansi",
   "license": "MIT",
   "engines": {
@@ -85,6 +85,10 @@
       {
         "command": "vibeStudio.createDotnetArea",
         "title": "Vibe Studio: Criar Area ASP.NET Core"
+      },
+      {
+        "command": "vibeStudio.openProjectTerminal",
+        "title": "Vibe Studio: Abrir terminal nesta pasta"
       }
     ],
     "viewsWelcome": [
@@ -150,44 +154,14 @@
     "menus": {
       "explorer/context": [
         {
-          "command": "vibeStudio.createDotnetArea",
-          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
-          "group": "1_vibeStudio@0"
-        },
-        {
-          "command": "vibeStudio.createDotnetArtifact",
+          "submenu": "vibeStudio.projectActions",
           "when": "explorerResourceIsFolder",
-          "group": "1_vibeStudio@1"
+          "group": "1_modification"
         },
         {
-          "command": "vibeStudio.openDotnetScaffold",
-          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
-          "group": "1_vibeStudio@2"
-        },
-        {
-          "command": "vibeStudio.startDotnetProject",
+          "submenu": "vibeStudio.projectActions",
           "when": "resourceExtname == .csproj",
-          "group": "1_vibeStudio@3"
-        },
-        {
-          "command": "vibeStudio.dotnetTask",
-          "when": "resourceExtname == .csproj",
-          "group": "1_vibeStudio@4"
-        },
-        {
-          "command": "vibeStudio.manageNuget",
-          "when": "resourceExtname == .csproj",
-          "group": "1_vibeStudio@5"
-        },
-        {
-          "command": "vibeStudio.entityFramework",
-          "when": "resourceExtname == .csproj",
-          "group": "1_vibeStudio@6"
-        },
-        {
-          "command": "vibeStudio.createDotnetArtifact",
-          "when": "resourceExtname == .csproj",
-          "group": "1_vibeStudio@7"
+          "group": "1_modification"
         }
       ],
       "commandPalette": [
@@ -228,6 +202,48 @@
           "when": "view == vibeStudio.solutionExplorer",
           "group": "navigation"
         }
+      ],
+      "vibeStudio.projectActions": [
+        {
+          "command": "vibeStudio.createDotnetArea",
+          "when": "explorerResourceIsFolder",
+          "group": "1_project@1"
+        },
+        {
+          "command": "vibeStudio.createDotnetArtifact",
+          "when": "explorerResourceIsFolder",
+          "group": "1_project@2"
+        },
+        {
+          "command": "vibeStudio.openDotnetScaffold",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_project@3"
+        },
+        {
+          "command": "vibeStudio.openProjectTerminal",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "2_tools@1"
+        },
+        {
+          "command": "vibeStudio.startDotnetProject",
+          "when": "resourceExtname == .csproj",
+          "group": "2_tools@2"
+        },
+        {
+          "command": "vibeStudio.dotnetTask",
+          "when": "resourceExtname == .csproj",
+          "group": "2_tools@3"
+        },
+        {
+          "command": "vibeStudio.manageNuget",
+          "when": "resourceExtname == .csproj",
+          "group": "2_tools@4"
+        },
+        {
+          "command": "vibeStudio.entityFramework",
+          "when": "resourceExtname == .csproj",
+          "group": "2_tools@5"
+        }
       ]
     },
     "viewsContainers": {
@@ -246,7 +262,13 @@
           "name": "Explorador de Soluções"
         }
       ]
-    }
+    },
+    "submenus": [
+      {
+        "id": "vibeStudio.projectActions",
+        "label": "Vibe Studio"
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",
