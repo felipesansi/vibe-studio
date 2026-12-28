@@ -424,6 +424,28 @@ async function installDotnetScaffold(): Promise<void> {
   });
 }
 
+async function openProjectTerminal(resource?: vscode.Uri): Promise<void> {
+  const selected = resource ?? vscode.workspace.workspaceFolders?.[0]?.uri;
+  if (!selected) {
+    void vscode.window.showWarningMessage("Abra uma pasta ou selecione uma pasta no Explorador.");
+    return;
+  }
+
+  let cwd = selected.fsPath;
+  try {
+    const stat = await vscode.workspace.fs.stat(selected);
+    if (!(stat.type & vscode.FileType.Directory)) cwd = path.dirname(cwd);
+  } catch {
+    cwd = path.dirname(cwd);
+  }
+
+  const terminal = vscode.window.createTerminal({
+    name: "Vibe Studio — " + path.basename(cwd),
+    cwd
+  });
+  terminal.show();
+}
+
 async function createDotnetArea(resource?: vscode.Uri): Promise<void> {
   const root = (resource ? vscode.workspace.getWorkspaceFolder(resource) : undefined) ?? vscode.workspace.workspaceFolders?.[0];
   if (!root) { void vscode.window.showWarningMessage("Abra uma solução ou projeto ASP.NET Core antes de criar uma Area."); return; }
@@ -1164,7 +1186,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("vibeStudio.manageNuget", manageNugetPackages),
     vscode.commands.registerCommand("vibeStudio.entityFramework", manageEntityFramework),
     vscode.commands.registerCommand("vibeStudio.createDotnetArtifact", createDotnetArtifact),
-    vscode.commands.registerCommand("vibeStudio.createDotnetArea", createDotnetArea)
+    vscode.commands.registerCommand("vibeStudio.createDotnetArea", createDotnetArea),
+    vscode.commands.registerCommand("vibeStudio.openProjectTerminal", openProjectTerminal)
   );
   if (!vscode.workspace.workspaceFolders?.length) {
     openWelcomePage();
