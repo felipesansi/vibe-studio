@@ -2,7 +2,7 @@
   "name": "vibe-studio-tools",
   "displayName": "Ferramentas do Vibe Studio",
   "description": "Integração do Vibe Studio com projetos .NET, GitHub e ferramentas do ambiente.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "felipesansi",
   "license": "MIT",
   "engines": {
@@ -60,7 +60,7 @@
       },
       {
         "command": "vibeStudio.openDotnetScaffold",
-        "title": "Vibe Studio: Scaffold C# / .NET"
+        "title": "Vibe Studio: Scaffold .NET 10 / .NET 11"
       },
       {
         "command": "vibeStudio.refreshSolutionExplorer",
@@ -153,6 +153,11 @@
     ],
     "menus": {
       "explorer/context": [
+        {
+          "command": "vibeStudio.openDotnetScaffold",
+          "when": "explorerResourceIsFolder || resourceExtname == .csproj",
+          "group": "1_modification@0"
+        },
         {
           "submenu": "vibeStudio.projectActions",
           "when": "explorerResourceIsFolder",
