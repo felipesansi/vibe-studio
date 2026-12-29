@@ -416,7 +416,7 @@ async function installDotnetScaffold(): Promise<void> {
   await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Instalando ferramentas de Scaffold...", cancellable: false }, async () => {
     try {
       const tools = await runDotnet(["tool", "list", "--global"]).catch(() => "");
-      const toolArgs = /dotnet-aspnet-codegenerator/i.test(tools) ? ["tool", "update", "--global", "dotnet-aspnet-codegenerator"] : ["tool", "install", "--global", "dotnet-aspnet-codegenerator"];
+      const toolArgs = /dotnet-aspnet-codegenerator/i.test(tools) ? ["tool", "update", "--global", "dotnet-aspnet-codegenerator", "--version", major + ".*"] : ["tool", "install", "--global", "dotnet-aspnet-codegenerator", "--version", major + ".*"];
       output.appendLine(await runDotnet(toolArgs, folder));
       if (!/Microsoft\.VisualStudio\.Web\.CodeGeneration\.Design/i.test(source)) output.appendLine(await runDotnet(["add", uri.fsPath, "package", "Microsoft.VisualStudio.Web.CodeGeneration.Design", "--version", major + ".*"], folder));
       output.show(true); void vscode.window.showInformationMessage("Dependências de Scaffold instaladas. Pesquise novamente para atualizar o diagnóstico.");
@@ -559,10 +559,10 @@ async function createDotnetScaffold(): Promise<void> {
 
 async function openDotnetScaffold(): Promise<void> {
   const action = await vscode.window.showQuickPick([
-    { label: "Pesquisar Scaffold necessário", description: "Detectar projeto, SDK, templates e dependências", value: "search" },
-    { label: "Instalar dependências de Scaffold", description: "Instalar gerador ASP.NET Core e pacote NuGet", value: "install" },
-    { label: "Gerar Scaffold", description: "Criar Controller, API, Razor Page ou Identity", value: "generate" }
-  ], { title: "Vibe Studio — Scaffold C# / .NET" });
+    { label: "Gerar Scaffold", description: "Controller MVC, CRUD + Views, API, Razor Pages, Identity e Areas", value: "generate" },
+    { label: "Instalar dependências", description: "Instalar o gerador e o pacote da mesma versão principal do .NET 10/11", value: "install" },
+    { label: "Pesquisar / diagnosticar", description: "Detectar framework, SDK, gerador e dependências compatíveis", value: "search" }
+  ], { title: "Vibe Studio — Scaffold .NET 10 / .NET 11" });
   if (action?.value === "search") await searchDotnetScaffold();
   else if (action?.value === "install") await installDotnetScaffold();
   else if (action?.value === "generate") await createDotnetScaffold();
