@@ -418,7 +418,7 @@ async function installDotnetScaffold(): Promise<void> {
       const tools = await runDotnet(["tool", "list", "--global"]).catch(() => "");
       const toolArgs = /dotnet-aspnet-codegenerator/i.test(tools) ? ["tool", "update", "--global", "dotnet-aspnet-codegenerator", "--version", major + ".*"] : ["tool", "install", "--global", "dotnet-aspnet-codegenerator", "--version", major + ".*"];
       output.appendLine(await runDotnet(toolArgs, folder));
-      if (!/Microsoft\.VisualStudio\.Web\.CodeGeneration\.Design/i.test(source)) output.appendLine(await runDotnet(["add", uri.fsPath, "package", "Microsoft.VisualStudio.Web.CodeGeneration.Design", "--version", major + ".*"], folder));
+      output.appendLine(await runDotnet(["add", uri.fsPath, "package", "Microsoft.VisualStudio.Web.CodeGeneration.Design", "--version", major + ".*"], folder));
       output.show(true); void vscode.window.showInformationMessage("Dependências de Scaffold instaladas. Pesquise novamente para atualizar o diagnóstico.");
     } catch (error) { const detail = error instanceof Error ? error.message : String(error); output.appendLine(detail); output.show(true); void vscode.window.showErrorMessage("Não foi possível instalar o Scaffold: " + detail); }
   });
